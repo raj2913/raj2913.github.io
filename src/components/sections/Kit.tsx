@@ -6,7 +6,6 @@ import { kit } from "@/content/skills";
 import { projects } from "@/content/projects";
 import { FadeUp, MaskLine } from "@/components/motion/Reveal";
 import { SectionTag } from "@/components/ui/SectionTag";
-import { Orbit } from "@/components/ui/Orbit";
 import { ScrollExpand } from "@/components/motion/Depth";
 
 const projectTitles = Object.fromEntries(projects.map((p) => [p.slug, p.title]));
@@ -26,17 +25,15 @@ export function Kit() {
   };
 
   return (
-    <section id="kit" className="relative scroll-mt-16 border-t border-line px-5 py-28 sm:px-8 md:py-36 lg:px-12" aria-labelledby="kit-title">
-      <Orbit className="right-[4vw] top-[8rem] h-[14rem] w-[36vw]" />
-      <div className="mx-auto max-w-[1600px]">
+    <section id="kit" className="relative scroll-mt-0 bg-ink/60 py-28 md:py-40" aria-labelledby="kit-title">
+      <div className="frame">
         <div className="grid gap-8 lg:grid-cols-12">
           <div className="lg:col-span-8">
             <SectionTag n="05">The kit</SectionTag>
             <h2 id="kit-title" className="font-display mt-8 text-[clamp(3.4rem,10vw,10rem)]">
               <MaskLine>What&rsquo;s in</MaskLine>
-              <MaskLine delay={0.08}>
-                <span className="text-outline">the bag</span>
-                <span className="text-orange">.</span>
+              <MaskLine delay={0.06}>
+                <span className="text-orange">the bag.</span>
               </MaskLine>
             </h2>
           </div>
@@ -96,7 +93,7 @@ export function Kit() {
                           onClick={() => setToolName(t.name)}
                           onMouseEnter={() => setToolName(t.name)}
                           onFocus={() => setToolName(t.name)}
-                          className={`rounded-full border px-4 py-2 text-sm transition-colors ${on ? "border-orange bg-orange text-ink" : "border-line text-paper/80 hover:border-paper/50"}`}
+                          className={`rounded-none border px-4 py-2 text-sm transition-colors ${on ? "border-orange bg-orange text-ink" : "border-line text-paper/80 hover:border-paper/50"}`}
                         >
                           {t.name}
                         </button>

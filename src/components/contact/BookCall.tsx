@@ -174,7 +174,7 @@ export function BookCall() {
         <button
           type="submit"
           disabled={!time || status === "sending"}
-          className="inline-flex items-center gap-3 rounded-full bg-orange px-6 py-3.5 text-sm font-semibold text-ink transition-colors hover:bg-paper disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-3 rounded-none bg-orange px-6 py-3.5 text-sm font-semibold text-ink transition-colors hover:bg-paper disabled:cursor-not-allowed disabled:opacity-40"
         >
           {status === "sending" ? <Loader2 className="size-4 animate-spin" /> : <CalendarPlus className="size-4" />}
           {start ? `Send invite · ${fmt(start, { weekday: "short", day: "numeric", month: "short" }, site.timezone.id)}, ${time}` : "Pick a time first"}

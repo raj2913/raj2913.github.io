@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Anton, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import { Archivo, Geist, Geist_Mono } from "next/font/google";
 import { site } from "@/content/site";
 import { MotionRoot } from "@/components/motion/MotionRoot";
-import { Atmosphere } from "@/components/world/Atmosphere";
+import { Atmosphere } from "@/components/arena/Atmosphere";
 import "./globals.css";
 
-const anton = Anton({ variable: "--font-anton", weight: "400", subsets: ["latin"] });
-const grotesk = Space_Grotesk({ variable: "--font-grotesk", subsets: ["latin"] });
-const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"] });
+const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"] });
+const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
+const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 const title = `${site.name} | ${site.role}, ${site.focus}`;
 
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title, description: site.description, images: ["/og.jpg"] },
 };
 
-export const viewport: Viewport = { themeColor: "#08090a" };
+export const viewport: Viewport = { themeColor: "#050506" };
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -44,7 +44,7 @@ const jsonLd = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${anton.variable} ${grotesk.variable} ${jetbrains.variable}`}>
+    <html lang="en" className={`${archivo.variable} ${geist.variable} ${geistMono.variable}`}>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <MotionRoot>

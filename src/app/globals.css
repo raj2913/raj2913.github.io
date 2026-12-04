@@ -6,8 +6,8 @@
 @property --g2 { syntax: "<color>"; inherits: true; initial-value: #ffb27a; }
 
 @theme {
-  --color-ink: #08090a;
-  --color-ink-2: #0f1012;
+  --color-ink: #050506;
+  --color-ink-2: #0c0c0e;
   --color-graphite: #17181b;
   --color-graphite-2: #222428;
   --color-paper: #f4f2ed;
@@ -18,12 +18,13 @@
   --color-signal: #7cc8ff;
   --color-line: rgb(244 242 237 / 0.12);
 
-  --font-display: var(--font-anton), "Impact", sans-serif;
-  --font-sans: var(--font-grotesk), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --font-display: var(--font-archivo), "Arial Narrow", sans-serif;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-snap: cubic-bezier(0.7, 0, 0.2, 1);
+  /* Emil Kowalski's curves: strong ease-out for UI, ease-in-out for things moving on screen. */
+  --ease-out-expo: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-snap: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 html {
@@ -58,12 +59,36 @@ body {
   border-radius: 2px;
 }
 
+/* Archivo across its width axis: compressed for headings, expanded for the name and scoreboard numbers. */
 .font-display {
   font-family: var(--font-display);
-  font-weight: 400;
-  letter-spacing: -0.005em;
+  font-weight: 800;
+  font-stretch: 68%;
+  letter-spacing: -0.01em;
   line-height: 0.86;
   text-transform: uppercase;
+}
+.font-wide {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: -0.035em;
+  line-height: 0.84;
+  text-transform: uppercase;
+}
+
+/* Square-edged buttons with a press dip (scale 0.97, 160ms). */
+.btn {
+  display: inline-flex; align-items: center; gap: 0.75rem;
+  padding: 0.95rem 1.35rem; font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase;
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease, transform 160ms var(--ease-out-expo);
+}
+.btn:active { transform: scale(0.97); }
+.btn-hot { background: var(--color-orange); color: var(--color-ink); }
+.btn-line { border: 1px solid rgb(244 242 237 / 0.28); color: var(--color-paper); }
+@media (hover: hover) and (pointer: fine) {
+  .btn-hot:hover { background: var(--color-paper); }
+  .btn-line:hover { border-color: var(--color-paper); background: rgb(244 242 237 / 0.06); }
 }
 
 .label {
@@ -132,19 +157,21 @@ body {
   }
 }
 
-/* ---------- The world behind the page ---------- */
-.atmos {
+/* ---------- The arena behind the page ---------- */
+/* Poster: what shows before (or instead of) WebGL. A spotlit floor glow, no imagery. */
+.poster {
   position: fixed; inset: 0; z-index: 0; pointer-events: none;
   background:
-    radial-gradient(60vw 50vh at 88% 8%, color-mix(in srgb, var(--g1) 14%, transparent), transparent 70%),
-    radial-gradient(50vw 50vh at 4% 92%, color-mix(in srgb, var(--g2) 9%, transparent), transparent 70%),
-    var(--color-ink);
+    radial-gradient(40vw 34vh at 72% 62%, rgb(255 150 90 / 0.16), transparent 70%),
+    radial-gradient(70vw 40vh at 50% 108%, rgb(120 60 25 / 0.35), transparent 70%),
+    linear-gradient(#050506, #070605 60%, #0d0805);
 }
-.world-wrap { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
-.world-wrap canvas { position: absolute !important; inset: 0; }
+.arena-wrap { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1.4s ease; }
+.arena-wrap.lit { opacity: 1; }
+.arena-wrap canvas { position: absolute !important; inset: 0; }
 .veil {
   position: fixed; inset: 0; z-index: 0; pointer-events: none;
-  background: radial-gradient(120% 90% at 50% 40%, transparent 45%, rgb(8 9 10 / 0.7) 100%);
+  background: radial-gradient(130% 100% at 50% 45%, transparent 55%, rgb(5 5 6 / 0.55) 100%);
 }
 main, footer { position: relative; z-index: 1; }
 
@@ -155,10 +182,6 @@ main, footer { position: relative; z-index: 1; }
   backdrop-filter: blur(22px) saturate(150%);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 30px 80px -40px rgb(0 0 0 / 0.8);
 }
-
-/* Tilt cards: the glare follows the pointer. */
-.tilt { transform-style: preserve-3d; will-change: transform; }
-.glare { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; mix-blend-mode: soft-light; z-index: 2; }
 
 /* ---------- Custom cursor (fine pointers only) ---------- */
 html.has-cursor, html.has-cursor a, html.has-cursor button, html.has-cursor [role="tab"], html.has-cursor label { cursor: none; }
@@ -181,3 +204,11 @@ html.has-cursor input, html.has-cursor textarea { cursor: text; }
 .odo-col { display: flex; flex-direction: column; transition: transform 1.8s var(--ease-out-expo); }
 .odo-col > span { height: 1em; line-height: 1em; display: block; text-align: center; }
 .odo-ch { display: block; height: 1em; line-height: 1em; }
+
+/* One set of side margins for the whole site, so left and right edges always line up. */
+.frame { width: 100%; max-width: 1600px; margin-inline: auto; padding-inline: 1.25rem; }
+@media (min-width: 640px) { .frame { padding-inline: 2rem; } }
+@media (min-width: 1024px) { .frame { padding-inline: 3.5rem; } }
+
+@keyframes cue { 0% { transform: translateY(-100%); } 100% { transform: translateY(200%); } }
+.cue { animation: cue 2s cubic-bezier(0.77, 0, 0.175, 1) infinite; }

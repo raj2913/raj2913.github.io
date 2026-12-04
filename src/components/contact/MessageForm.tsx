@@ -65,7 +65,7 @@ export function MessageForm() {
               type="button"
               aria-pressed={topic === t}
               onClick={() => setTopic(t)}
-              className={`rounded-full border px-3.5 py-1.5 text-sm transition-colors ${topic === t ? "border-orange bg-orange text-ink" : "border-line text-paper/75 hover:border-paper/50"}`}
+              className={`rounded-none border px-3.5 py-1.5 text-sm transition-colors ${topic === t ? "border-orange bg-orange text-ink" : "border-line text-paper/75 hover:border-paper/50"}`}
             >
               {t}
             </button>
@@ -82,7 +82,7 @@ export function MessageForm() {
         <button
           type="submit"
           disabled={status === "sending"}
-          className="group inline-flex items-center gap-3 rounded-full bg-orange px-6 py-3.5 text-sm font-semibold text-ink transition-colors hover:bg-paper disabled:opacity-60"
+          className="group inline-flex items-center gap-3 rounded-none bg-orange px-6 py-3.5 text-sm font-semibold text-ink transition-colors hover:bg-paper disabled:opacity-60"
         >
           {status === "sending" ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4 transition-transform group-hover:-rotate-12" />}
           {status === "sending" ? "Sending…" : "Send message"}

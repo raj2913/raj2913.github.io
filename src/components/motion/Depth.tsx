@@ -1,39 +1,8 @@
 "use client";
 
-import { motion, useInView, useMotionValue, useScroll, useSpring, useTransform } from "motion/react";
+import { motion, useInView, useScroll, useSpring, useTransform } from "motion/react";
 import { useRef } from "react";
 import { useReducedMotionSafe } from "./useReducedMotionSafe";
-
-// A card that tilts toward a fine pointer, with a light glare that follows it.
-export function Tilt({ children, className = "", max = 6 }: { children: React.ReactNode; className?: string; max?: number }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotionSafe();
-  const rx = useSpring(0, { stiffness: 150, damping: 18 });
-  const ry = useSpring(0, { stiffness: 150, damping: 18 });
-  const gx = useMotionValue(50), gy = useMotionValue(50), go = useSpring(0, { stiffness: 120, damping: 20 });
-  const glare = useTransform(() => `radial-gradient(circle at ${gx.get()}% ${gy.get()}%, rgb(255 255 255 / ${0.22 * go.get()}), transparent 55%)`);
-  const move = (e: React.PointerEvent) => {
-    if (reduce || e.pointerType !== "mouse" || !ref.current) return;
-    const r = ref.current.getBoundingClientRect();
-    const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
-    ry.set((px - 0.5) * max * 2);
-    rx.set(-(py - 0.5) * max * 2);
-    gx.set(px * 100);
-    gy.set(py * 100);
-    go.set(1);
-  };
-  const leave = () => {
-    rx.set(0);
-    ry.set(0);
-    go.set(0);
-  };
-  return (
-    <motion.div ref={ref} className={`tilt relative ${className}`} onPointerMove={move} onPointerLeave={leave} style={{ rotateX: rx, rotateY: ry, transformPerspective: 1000 }}>
-      {children}
-      <motion.span className="glare" style={{ background: glare }} aria-hidden />
-    </motion.div>
-  );
-}
 
 // A panel that grows from inset to full size as it scrolls up to the middle of the screen.
 export function ScrollExpand({ children, className = "", from = 0.88 }: { children: React.ReactNode; className?: string; from?: number }) {

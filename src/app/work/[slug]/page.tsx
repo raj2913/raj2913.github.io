@@ -50,14 +50,14 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
   const next = projects[(i + 1) % projects.length];
 
   return (
-    <main id="main" className="min-h-svh bg-ink px-5 pb-24 pt-8 sm:px-8 lg:px-12">
-      <div className="mx-auto max-w-[1400px]">
+    <main id="main" className="min-h-svh bg-ink pb-24 pt-6">
+      <div className="frame">
         <nav className="flex items-center justify-between" aria-label="Case study">
           <Link href="/#work" className="label inline-flex items-center gap-2 text-muted transition-colors hover:text-paper">
             <ArrowLeft className="size-3.5" /> Back to the playbook
           </Link>
-          <Link href="/" className="font-display text-lg" aria-label={`${site.name}, home`}>
-            RV<span className="text-orange">.</span>
+          <Link href="/" className="font-wide grid h-9 w-11 place-items-center bg-orange text-[0.95rem] text-ink" aria-label={`RV, ${site.name}, home`}>
+            RV
           </Link>
         </nav>
 
@@ -66,14 +66,14 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
             <p className="label text-orange">
               Play {p.number} · {p.call} · {p.year}
             </p>
-            <h1 className="font-display mt-5 text-[clamp(4.5rem,14vw,12rem)]">{p.title}</h1>
+            <h1 className="font-wide mt-5 text-[clamp(3rem,9vw,8.5rem)]">{p.title}</h1>
             <p className="mt-6 max-w-2xl text-2xl leading-snug text-paper">{p.tagline}</p>
             <p className="label mt-6 text-dim">{p.role}</p>
           </div>
           <div className="flex flex-col justify-end gap-6 lg:col-span-5">
             <div className="flex flex-wrap gap-2">
               {p.stack.map((s) => (
-                <span key={s} className="rounded-full border border-line px-3 py-1 font-mono text-[0.7rem] text-paper/75">
+                <span key={s} className="border border-line px-2.5 py-1 font-mono text-[0.7rem] text-paper/75">
                   {s}
                 </span>
               ))}
@@ -82,7 +82,7 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
               href={p.repo}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex w-fit items-center gap-2.5 rounded-full bg-paper px-5 py-3 text-sm font-semibold text-ink transition-colors hover:bg-orange"
+              className="btn btn-hot w-fit"
             >
               <GithubIcon /> View the source
             </a>
@@ -94,7 +94,7 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
             <div className="lg:sticky lg:top-8">
               <p className="label mb-4 text-muted">The play, drawn</p>
               <PlayDiagram project={p} compact />
-              <div className="mt-6 rounded-sm border-l-2 border-orange bg-paper/[0.03] py-3 pl-4 pr-3">
+              <div className="mt-6 border-l-2 border-orange pl-4">
                 <p className="label text-orange">Play call: {p.call}</p>
                 <p className="mt-1.5 text-[0.95rem] leading-snug text-paper/75">{p.callNote}</p>
               </div>
@@ -126,7 +126,7 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
               </ol>
             </section>
 
-            <section className="rounded-sm border border-line bg-ink-2 p-6">
+            <section className="border-t border-orange/60 py-10">
               <h2 className="label text-paper">Box score · documented in the repo</h2>
               <ul className="mt-4 space-y-3">
                 {p.outcome.map((o) => (

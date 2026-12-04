@@ -9,7 +9,7 @@ export default function NotFound() {
           Air ball<span className="text-orange">.</span>
         </h1>
         <p className="mt-4 text-paper/70">That page isn&rsquo;t on the court.</p>
-        <Link href="/" className="mt-8 inline-block rounded-full bg-paper px-6 py-3 text-sm font-semibold text-ink hover:bg-orange">
+        <Link href="/" className="mt-8 inline-block rounded-none bg-paper px-6 py-3 text-sm font-semibold text-ink hover:bg-orange">
           Back to tip-off
         </Link>
       </div>

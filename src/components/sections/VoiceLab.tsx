@@ -1,20 +1,13 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { Mic, MicOff, RotateCcw, Send, Volume2, VolumeX, X } from "lucide-react";
+import { Mic, MicOff, Phone, PhoneOff, Send, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { formatTime, suggestions, type Slots } from "@/lib/courtside";
-import { useVoiceSession, type Phase } from "@/lib/useVoiceSession";
-import { Waveform } from "@/components/voice/Waveform";
-import { EASE, FadeUp, MaskLine } from "@/components/motion/Reveal";
+import { formatTime, suggestions, type AgentState, type Slots, type Stage } from "@/lib/courtside";
+import { useVoiceSession, type Entry, type Phase, type TurnInfo } from "@/lib/useVoiceSession";
+import { FadeUp, MaskLine } from "@/components/motion/Reveal";
 import { SectionTag } from "@/components/ui/SectionTag";
-import { Orbit } from "@/components/ui/Orbit";
-
-const RAIL: { id: Phase; label: string }[] = [
-  { id: "listening", label: "Listening" },
-  { id: "processing", label: "Processing" },
-  { id: "responding", label: "Responding" },
-];
+import { arena } from "@/components/arena/rig";
 
 const NOTES = [
   {
@@ -39,55 +32,105 @@ const NOTES = [
   },
 ];
 
-const TRY = [
-  "Interrupt the agent mid-sentence",
-  "Say nothing for 9 seconds",
-  "Ask for a person",
-  "Ask to switch to Hindi",
+const TRY = ["Talk over it mid-sentence", "Say “6 to 8 on Saturday”", "Go quiet for 9 seconds", "Ask “are you a bot?”", "Ask for a person"];
+
+const STATUS: Record<Phase, { label: string; tone: string }> = {
+  idle: { label: "Ready", tone: "text-muted" },
+  processing: { label: "Thinking", tone: "text-paper" },
+  listening: { label: "Listening", tone: "text-signal" },
+  responding: { label: "Speaking", tone: "text-orange" },
+  interrupted: { label: "Barge-in", tone: "text-paper" },
+  ended: { label: "Call ended", tone: "text-muted" },
+};
+
+function CallTimer({ since }: { since: number | null }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  const s = since ? Math.max(0, Math.floor((now - since) / 1000)) : 0;
+  return <span className="font-mono tabular-nums">{`${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`}</span>;
+}
+
+// The agent's current line, revealed word by word as it is spoken; the caller's last words underneath.
+function Captions({ entries, partial, ringing }: { entries: Entry[]; partial: string; ringing: boolean }) {
+  const agentAt = entries.findLastIndex((e) => e.who === "agent");
+  const callerAt = entries.findLastIndex((e) => e.who !== "agent");
+  const agent = entries[agentAt];
+  const caller = entries[callerAt];
+  // The caller's words sit above the reply they prompted, or below the agent while it's their turn.
+  const callerFirst = callerAt >= 0 && callerAt < agentAt;
+  const words = agent ? agent.text.split(" ") : [];
+  const callerLine = caller && !partial && (
+    <p className={`font-mono text-[0.95rem] ${caller.who === "system" ? "text-dim" : "text-paper/60"}`}>
+      <span className="label mr-3 text-dim">{caller.who === "system" ? "Line" : "You"}</span>
+      {caller.text}
+    </p>
+  );
+  return (
+    <div className="flex min-h-[15rem] flex-col justify-end gap-5 md:min-h-[17rem]">
+      {callerFirst && callerLine}
+      {ringing ? (
+        <p className="label flex items-center gap-3 text-muted">
+          <span className="live-dot size-2 rounded-full bg-orange" /> Ringing Northside Courts…
+        </p>
+      ) : (
+        agent && (
+          <p className="text-[clamp(1.45rem,2.4vw,2.1rem)] font-medium leading-[1.2] tracking-[-0.02em]">
+            {words.map((w, i) => (
+              <span key={i} className={`transition-colors duration-200 ${i < agent.shown ? "text-paper" : "text-paper/15"}`}>
+                {w}{" "}
+              </span>
+            ))}
+            {agent.cut && <span className="label ml-1 align-middle text-orange">cut off</span>}
+          </p>
+        )
+      )}
+      <div className="min-h-[1.75rem]">
+        {partial ? (
+          <p className="font-mono text-[0.95rem] text-signal">
+            <span className="label mr-3 text-dim">You</span>
+            {partial}…
+          </p>
+        ) : !callerFirst ? (
+          callerLine
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+const FLOW: { id: Stage | "greet"; label: string }[] = [
+  { id: "collect", label: "Collect" },
+  { id: "confirm", label: "Confirm" },
+  { id: "booked", label: "Booked" },
 ];
 
-function StateRail({ phase }: { phase: Phase }) {
+function Flow({ agent, turn }: { agent: AgentState; turn: TurnInfo | null }) {
+  const off = agent.stage === "handoff" || agent.stage === "ended";
+  const at = FLOW.findIndex((f) => f.id === agent.stage);
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-2" role="status" aria-label={`Agent state: ${phase}`}>
-      {RAIL.map((r, i) => {
-        const on = phase === r.id;
-        return (
-          <div key={r.id} className="flex items-center gap-2">
-            <span
-              className={`label flex items-center gap-2 rounded-full border px-3 py-1.5 text-[0.62rem] transition-colors duration-300 ${
-                on
-                  ? r.id === "listening"
-                    ? "border-signal bg-signal/10 text-signal"
-                    : r.id === "responding"
-                      ? "border-orange bg-orange/10 text-orange"
-                      : "border-paper/60 bg-paper/10 text-paper"
-                  : "border-line text-dim"
-              }`}
-            >
-              <span className={`size-1.5 rounded-full ${on ? "live-dot bg-current" : "bg-dim/60"}`} />
-              {r.label}
+    <div>
+      <p className="label text-dim">Conversation flow</p>
+      <ol className="mt-4 flex items-center gap-2">
+        {FLOW.map((f, i) => (
+          <li key={f.id} className="flex flex-1 items-center gap-2">
+            <span className={`label border px-2.5 py-1.5 transition-colors duration-300 ${i === at ? "border-orange bg-orange/10 text-orange" : i < at ? "border-paper/30 text-paper/70" : "border-line text-dim"}`}>
+              {f.label}
             </span>
-            {i < RAIL.length - 1 && <span className="text-dim" aria-hidden>→</span>}
-          </div>
-        );
-      })}
-      <AnimatePresence>
-        {phase === "interrupted" && (
-          <motion.span
-            className="label rounded-full border border-paper bg-paper px-3 py-1.5 text-[0.62rem] text-ink"
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            Barge-in
-          </motion.span>
-        )}
-        {phase === "ended" && (
-          <motion.span className="label rounded-full border border-line px-3 py-1.5 text-[0.62rem] text-muted" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-            Call ended
-          </motion.span>
-        )}
-      </AnimatePresence>
+            {i < FLOW.length - 1 && <span className={`h-px flex-1 ${i < at ? "bg-paper/40" : "bg-line"}`} aria-hidden />}
+          </li>
+        ))}
+      </ol>
+      <dl className="mt-5 grid grid-cols-2 gap-y-2 text-sm">
+        <dt className="label pt-0.5 text-dim">Last intent</dt>
+        <dd className="font-mono text-paper">{turn?.intent ?? "—"}</dd>
+        <dt className="label pt-0.5 text-dim">Exit</dt>
+        <dd className="font-mono text-paper">{off ? agent.stage : "—"}</dd>
+        <dt className="label pt-0.5 text-dim">Turns</dt>
+        <dd className="font-mono text-paper">{agent.turns}</dd>
+      </dl>
     </div>
   );
 }
@@ -100,21 +143,82 @@ function SlotBoard({ slots, filled }: { slots: Slots; filled: string[] }) {
     { k: "hours", label: "Length", v: slots.hours ? `${slots.hours}h` : slots.day || slots.time || slots.court ? "1h" : undefined },
   ];
   return (
-    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-line bg-line sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
-      {cells.map((c) => (
-        <div key={c.k} className="bg-ink px-3 py-3">
-          <p className="label text-[0.58rem] text-muted">{c.label}</p>
-          <motion.p
-            key={c.v ?? "empty"}
-            className={`led mt-1.5 truncate text-[0.95rem] ${c.v ? "" : "!text-dim ![text-shadow:none]"}`}
-            initial={filled.includes(c.k) ? { opacity: 0, y: 6 } : false}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            {c.v ?? "--"}
-          </motion.p>
-        </div>
-      ))}
+    <div>
+      <p className="label text-dim">Booking slots</p>
+      <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4">
+        {cells.map((c) => (
+          <div key={c.k} className="border-t border-line pt-2">
+            <dt className="label text-dim">{c.label}</dt>
+            <motion.dd
+              key={c.v ?? "empty"}
+              className={`led mt-1 truncate text-[1.05rem] ${c.v ? "" : "!text-dim ![text-shadow:none]"}`}
+              initial={filled.includes(c.k) ? { opacity: 0, y: 6 } : false}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22 }}
+            >
+              {c.v ?? "--"}
+            </motion.dd>
+          </div>
+        ))}
+      </dl>
     </div>
+  );
+}
+
+// Where the last turn's time went. The rules engine is measured; the "model" is a stand-in delay, and says so.
+function Waterfall({ turn }: { turn: TurnInfo | null }) {
+  const rows = turn
+    ? [
+        { k: "End of speech", v: turn.endpointMs, note: turn.spoken ? "waiting to be sure you'd finished" : "typed, no wait", c: "bg-signal" },
+        { k: "Rules engine", v: turn.engineMs, note: "measured in your browser", c: "bg-paper" },
+        { k: "Model call", v: turn.thinkMs, note: "simulated delay", c: "bg-orange" },
+        { k: "Voice starts", v: turn.ttsMs ?? 0, note: turn.ttsMs === undefined ? "…" : "browser speech synthesis", c: "bg-orange/50" },
+      ]
+    : [];
+  const total = rows.reduce((a, r) => a + r.v, 0) || 1;
+  let x = 0;
+  return (
+    <div>
+      <p className="label flex justify-between text-dim">
+        <span>Last turn</span>
+        <span className="font-mono normal-case tracking-normal text-paper">{turn ? `${Math.round(total)} ms` : "—"}</span>
+      </p>
+      <ul className="mt-4 space-y-3">
+        {rows.map((r) => {
+          const left = (x / total) * 100, width = Math.max(0.8, (r.v / total) * 100);
+          x += r.v;
+          return (
+            <li key={r.k}>
+              <div className="flex justify-between text-[0.8rem]">
+                <span className="text-paper/80">{r.k}</span>
+                <span className="font-mono text-paper/70">{r.v < 0.1 ? "<0.1" : r.v < 10 ? r.v.toFixed(1) : Math.round(r.v)} ms</span>
+              </div>
+              <div className="relative mt-1 h-1.5 bg-line">
+                <motion.span className={`absolute inset-y-0 ${r.c}`} initial={false} animate={{ left: `${left}%`, width: `${width}%` }} transition={{ duration: 0.3 }} />
+              </div>
+              <p className="label mt-1 text-[0.55rem] text-dim">{r.note}</p>
+            </li>
+          );
+        })}
+        {!turn && <li className="text-sm text-dim">Say something and the timing shows up here.</li>}
+      </ul>
+    </div>
+  );
+}
+
+function IconButton({ on, onClick, label, children, danger }: { on?: boolean; onClick: () => void; label: string; children: React.ReactNode; danger?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      aria-pressed={on}
+      className={`grid size-11 place-items-center border transition-[background-color,border-color,color,transform] duration-200 active:scale-[0.97] ${
+        danger ? "border-[#e5484d] bg-[#e5484d] text-paper hover:bg-[#c93c40]" : on ? "border-signal bg-signal/15 text-signal" : "border-line text-paper/70 hover:border-paper/50 hover:text-paper"
+      }`}
+    >
+      {children}
+    </button>
   );
 }
 
@@ -122,22 +226,31 @@ export function VoiceLab() {
   const s = useVoiceSession();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
-  const scroller = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
 
+  // Feed the orb in the arena: the agent's voice and the caller's mic make it ripple.
+  const { level, readMic } = s;
   useEffect(() => {
-    const el = scroller.current;
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-  }, [s.entries]);
+    if (!open) return;
+    let raf = requestAnimationFrame(function tick() {
+      level.current *= 0.93;
+      arena.voice = Math.min(1, Math.max(level.current, readMic() ?? 0));
+      raf = requestAnimationFrame(tick);
+    });
+    return () => {
+      cancelAnimationFrame(raf);
+      arena.voice = 0;
+    };
+  }, [open, level, readMic]);
 
-  const enter = () => {
+  const call = (withMic: boolean) => {
     setOpen(true);
     s.start();
-    // Same click grants the mic, so a visitor can just start talking. Typing still works if they say no.
-    if (!s.micOn) s.startMic();
-    window.setTimeout(() => input.current?.focus({ preventScroll: true }), 400);
+    // The same click grants the mic, so a visitor can just start talking.
+    if (withMic && !s.micOn) s.startMic();
+    if (!withMic) window.setTimeout(() => input.current?.focus({ preventScroll: true }), 300);
   };
-  const leave = () => {
+  const hangUp = () => {
     s.end();
     setOpen(false);
   };
@@ -148,191 +261,117 @@ export function VoiceLab() {
   };
 
   const canType = s.phase === "listening" || s.phase === "responding";
+  const ringing = open && s.phase === "processing" && s.entries.length === 0;
   const chips = s.phase === "ended" ? [] : suggestions[s.agent.stage];
+  const status = ringing ? { label: "Ringing", tone: "text-muted" } : STATUS[s.phase];
+  const lastAgent = [...s.entries].reverse().find((e) => e.who === "agent");
 
   return (
-    <section id="voice-lab" className="relative scroll-mt-16 overflow-hidden bg-[#0b0d10]/55 px-5 py-28 sm:px-8 md:py-36 lg:px-12" aria-labelledby="lab-title">
-      <Orbit className="right-[5vw] top-[8rem] h-[19rem] w-[26vw]" />
-      <div className="scanlines pointer-events-none absolute inset-0" aria-hidden />
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-ink to-transparent" aria-hidden />
-      <div className="pointer-events-none absolute -right-[20vw] top-[10%] size-[60vw] rounded-full bg-[radial-gradient(circle,rgb(124_200_255/0.08),transparent_65%)]" aria-hidden />
-
-      <div className="relative mx-auto max-w-[1600px]">
-        <div className="grid gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-8">
+    <section id="voice-lab" className="relative scroll-mt-0 bg-ink/30 py-28 md:py-36" aria-labelledby="lab-title">
+      <div className="frame relative">
+        <div className="grid gap-8 lg:max-w-[58%]">
+          <div>
             <SectionTag n="03" tone="signal">
               The voice lab
             </SectionTag>
             <h2 id="lab-title" className="font-display mt-8 text-[clamp(3.2rem,9vw,9rem)]">
               <MaskLine>Voice is the hardest</MaskLine>
-              <MaskLine delay={0.08}>
-                <span className="text-outline">real-time UI</span> there is<span className="text-signal">.</span>
+              <MaskLine delay={0.06}>
+                <span className="text-signal">real-time UI</span> there is.
               </MaskLine>
             </h2>
           </div>
-          <FadeUp className="self-end lg:col-span-4">
+          <FadeUp className="max-w-[34rem]">
             <p className="leading-relaxed text-paper/75">
-              No buttons, no spinner, no second try. Just a person waiting for an answer. This is the loop I work on every day, in a form you can poke at: a small agent that books court time at a made-up gym.
+              No buttons, no spinner, no second try. Just a person waiting for an answer. Call a small agent that books court time at a made-up gym, and watch the
+              machinery behind each turn. The orb is the agent.
             </p>
           </FadeUp>
         </div>
 
-        <div className="mt-14 md:mt-20">
-          <AnimatePresence mode="wait" initial={false}>
-            {!open ? (
-              <motion.div
-                key="closed"
-                className="relative overflow-hidden glass rounded-sm border border-line"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0, transition: { duration: 0.25 } }}
-              >
-                <div className="h-40 px-4 md:h-56">
-                  <Waveform phase="idle" level={s.level} />
-                </div>
-                <div className="flex flex-col items-start gap-6 border-t border-line p-5 md:flex-row md:items-center md:justify-between md:p-8">
-                  <div>
-                    <p className="label text-signal">Courtside · demo agent</p>
-                    <p className="mt-2 max-w-xl text-paper/70">
-                      Type or talk. Interrupt it. Go quiet. Watch the state machine handle it. Your browser asks for the mic; say no and you can type instead. Nothing is recorded or stored by this site.
-                    </p>
+        <div className="mt-14 grid gap-4 md:mt-20 lg:grid-cols-12">
+          <div className="glass flex min-w-0 flex-col border border-line lg:col-span-7">
+            <AnimatePresence mode="wait" initial={false}>
+              {!open ? (
+                <motion.div key="idle" className="p-6 md:p-8" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.15 } }}>
+                  <p className="label text-signal">Courtside · demo agent</p>
+                  <p className="font-display mt-4 text-[clamp(2.4rem,4.4vw,3.8rem)]">Book a court by phone.</p>
+                  <p className="mt-4 max-w-[30rem] leading-relaxed text-paper/70">
+                    It answers, asks what you need, checks the slot, quotes the price, and books it. Talk over it, go quiet, change your mind.
+                  </p>
+                  <div className="mt-8 flex flex-wrap gap-3">
+                    <button type="button" onClick={() => call(true)} className="btn btn-hot" data-cursor="Call">
+                      <Phone className="size-4" /> Call Courtside
+                    </button>
+                    <button type="button" onClick={() => call(false)} className="btn btn-line">
+                      Type instead
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={enter}
-                    data-cursor="Enter"
-                    className="group relative inline-flex shrink-0 items-center gap-4 overflow-hidden rounded-full border border-signal/60 bg-signal/10 py-4 pl-6 pr-4 font-semibold text-paper transition-colors hover:bg-signal hover:text-ink"
-                  >
-                    <span className="label text-[0.78rem] tracking-[0.18em]">Enter the voice lab</span>
-                    <span className="grid size-9 place-items-center rounded-full bg-signal text-ink transition-colors group-hover:bg-ink group-hover:text-signal">
-                      <Mic className="size-4" />
-                    </span>
-                  </button>
-                </div>
-              </motion.div>
-            ) : (
-              <motion.div
-                key="open"
-                className="grid gap-4 lg:grid-cols-12"
-                initial={{ opacity: 0, y: 20, clipPath: "inset(0 0 30% 0)" }}
-                animate={{ opacity: 1, y: 0, clipPath: "inset(0 0 0% 0)" }}
-                transition={{ duration: 0.7, ease: EASE }}
-              >
-                {/* Console */}
-                <div className="flex min-w-0 flex-col overflow-hidden glass rounded-sm border border-line lg:col-span-8">
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      <span className="label text-paper">Courtside</span>
-                      <span className="label rounded-sm border border-orange/50 bg-orange/10 px-2 py-1 text-[0.58rem] text-orange">
-                        Simulated · rule-based, no model attached
+                  <p className="label mt-6 text-dim">Uses your mic and speaker · nothing is recorded or stored by this site</p>
+                  <ul className="mt-8 grid gap-x-6 gap-y-2 border-t border-line pt-6 sm:grid-cols-2">
+                    {TRY.map((t) => (
+                      <li key={t} className="flex gap-2.5 text-sm text-paper/75">
+                        <span className="text-signal">›</span>
+                        {t}
+                      </li>
+                    ))}
+                  </ul>
+                </motion.div>
+              ) : (
+                <motion.div key="call" className="flex flex-col" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.15 } }}>
+                  <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3 md:px-6">
+                    <div className="flex items-center gap-3" role="status" aria-label={`Call status: ${status.label}`}>
+                      <span className={`label flex items-center gap-2 ${status.tone}`}>
+                        <span className={`size-2 rounded-full bg-current ${s.phase === "ended" ? "" : "live-dot"}`} />
+                        {status.label}
+                      </span>
+                      <span className="label text-dim">
+                        Courtside · <CallTimer since={s.startedAt} />
                       </span>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={s.toggleVoice}
-                        disabled={!s.support.tts}
-                        aria-pressed={s.voiceOn}
-                        className={`label flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.6rem] transition-colors disabled:opacity-40 ${s.voiceOn ? "border-orange text-orange" : "border-line text-muted hover:text-paper"}`}
-                      >
-                        {s.voiceOn ? <Volume2 className="size-3.5" /> : <VolumeX className="size-3.5" />}
-                        <span>Voice {s.voiceOn ? "on" : "off"}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={s.toggleMic}
-                        aria-pressed={s.micOn}
-                        className={`label flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[0.6rem] transition-colors ${s.micOn ? "border-signal bg-signal/10 text-signal" : "border-line text-muted hover:text-paper"}`}
-                      >
-                        {s.micOn ? <Mic className="size-3.5" /> : <MicOff className="size-3.5" />}
-                        <span>Mic {s.micOn ? "on" : "off"}</span>
-                      </button>
-                      <button type="button" onClick={s.start} className="grid size-8 place-items-center rounded-full border border-line text-muted hover:text-paper" aria-label="Restart the call">
-                        <RotateCcw className="size-3.5" />
-                      </button>
-                      <button type="button" onClick={leave} className="grid size-8 place-items-center rounded-full border border-line text-muted hover:text-paper" aria-label="Close the voice lab">
-                        <X className="size-3.5" />
-                      </button>
+                    <div className="flex gap-2">
+                      <IconButton on={s.micOn} onClick={s.toggleMic} label={s.micOn ? "Mute the microphone" : "Unmute the microphone"}>
+                        {s.micOn ? <Mic className="size-4" /> : <MicOff className="size-4" />}
+                      </IconButton>
+                      <IconButton on={s.voiceOn} onClick={s.toggleVoice} label={s.voiceOn ? "Turn the agent's voice off" : "Turn the agent's voice on"}>
+                        {s.voiceOn ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
+                      </IconButton>
+                      <IconButton onClick={hangUp} label="Hang up" danger>
+                        <PhoneOff className="size-4" />
+                      </IconButton>
                     </div>
                   </div>
 
-                  <div className="border-b border-line px-4 py-3">
-                    <StateRail phase={s.phase} />
-                  </div>
+                  <div className="px-5 pb-5 pt-6 md:px-6">
+                    <Captions entries={s.entries} partial={s.partial} ringing={ringing} />
+                    {/* Screen readers get each agent line once it's complete. */}
+                    <p className="sr-only" aria-live="polite">
+                      {lastAgent && lastAgent.shown >= lastAgent.text.split(" ").length ? `Courtside: ${lastAgent.text}` : ""}
+                    </p>
 
-                  <div className="h-28 border-b border-line px-3 md:h-32">
-                    <Waveform phase={s.phase} level={s.level} readMic={s.readMic} />
-                  </div>
-
-                  <div ref={scroller} className="h-[19rem] space-y-3 overflow-y-auto px-4 py-4 md:h-[21rem]" aria-live="polite" aria-label="Transcript">
-                    {s.entries.map((e) =>
-                      e.who === "system" ? (
-                        <p key={e.id} className="label text-center text-[0.6rem] text-dim">
-                          — {e.text} —
-                        </p>
-                      ) : (
-                        <motion.div
-                          key={e.id}
-                          className={`flex ${e.who === "caller" ? "justify-end" : "justify-start"}`}
-                          initial={{ opacity: 0, y: 8 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.3 }}
-                        >
-                          <div className={`max-w-[85%] ${e.who === "caller" ? "text-right" : ""}`}>
-                            <p className={`label mb-1 text-[0.58rem] ${e.who === "caller" ? "text-signal" : "text-orange"}`}>{e.who === "caller" ? "You" : "Agent"}</p>
-                            <p
-                              className={`rounded-sm px-3.5 py-2.5 text-[0.95rem] leading-snug ${
-                                e.who === "caller" ? "bg-signal/10 text-paper" : "border border-line bg-paper/[0.03] text-paper"
-                              }`}
-                            >
-                              {e.who === "agent" ? (
-                                <>
-                                  <span className="sr-only">{e.text}</span>
-                                  <span aria-hidden>
-                                    {e.text.split(" ").slice(0, e.shown).join(" ")}
-                                    {e.cut && <span className="text-orange"> —</span>}
-                                    {!e.cut && e.shown < e.text.split(" ").length && <span className="ml-0.5 inline-block h-3.5 w-1.5 translate-y-0.5 bg-orange live-dot" />}
-                                  </span>
-                                </>
-                              ) : (
-                                e.text
-                              )}
-                            </p>
-                            {e.cut && <p className="label mt-1 text-[0.55rem] text-dim">Cut off. Only the words before the cut count as said.</p>}
-                          </div>
-                        </motion.div>
-                      ),
-                    )}
-                    {s.partial && (
-                      <p className="text-right text-[0.95rem] italic text-signal/70" aria-hidden>
-                        {s.partial}…
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="border-t border-line p-3">
                     {chips.length > 0 && (
-                      <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
+                      <div className="mt-6 flex gap-2 overflow-x-auto pb-1">
                         {chips.map((c) => (
                           <button
                             key={c}
                             type="button"
                             disabled={!canType}
                             onClick={() => submit(c)}
-                            className="shrink-0 rounded-full border border-line px-3 py-1.5 text-[0.8rem] text-paper/75 transition-colors hover:border-signal hover:text-paper disabled:opacity-40"
+                            className="shrink-0 border border-line px-3 py-1.5 text-[0.8rem] text-paper/75 transition-colors hover:border-signal hover:text-paper disabled:opacity-40"
                           >
                             {c}
                           </button>
                         ))}
                       </div>
                     )}
+
                     {s.phase === "ended" ? (
-                      <button type="button" onClick={s.start} className="w-full rounded-full bg-paper py-3 text-sm font-semibold text-ink hover:bg-orange">
-                        Start a new call
+                      <button type="button" onClick={() => call(s.micOn)} className="btn btn-hot mt-4 w-full justify-center">
+                        <Phone className="size-4" /> Call again
                       </button>
                     ) : (
                       <form
-                        className="flex items-center gap-2"
+                        className="mt-4 flex items-center gap-2"
                         onSubmit={(e) => {
                           e.preventDefault();
                           submit(draft);
@@ -349,100 +388,58 @@ export function VoiceLab() {
                             setDraft(e.target.value);
                             s.nudge();
                           }}
-                          placeholder={s.phase === "responding" ? (s.micOn ? "Talk or type to interrupt…" : "Type to interrupt…") : s.micOn ? "Listening… or type here" : "Say something to the agent…"}
+                          placeholder={s.micOn ? "Just talk, or type here" : s.phase === "responding" ? "Type to interrupt…" : "Type your reply…"}
                           autoComplete="off"
-                          className="min-w-0 flex-1 rounded-full border border-line bg-transparent px-4 py-3 text-[0.95rem] placeholder:text-dim focus:border-signal focus:outline-none"
+                          className="min-w-0 flex-1 border border-line bg-transparent px-4 py-3 text-[0.95rem] placeholder:text-dim focus:border-signal focus:outline-none"
                         />
-                        <button
-                          type="button"
-                          onClick={s.toggleMic}
-                          aria-pressed={s.micOn}
-                          aria-label={s.micOn ? "Turn the microphone off" : "Turn the microphone on"}
-                          className={`relative grid size-11 shrink-0 place-items-center rounded-full border transition-colors ${s.micOn ? "border-signal bg-signal/15 text-signal" : "border-line text-muted hover:border-paper/50 hover:text-paper"}`}
-                        >
-                          {s.micOn && <span className="absolute inset-0 animate-ping rounded-full border border-signal/40 motion-reduce:hidden" aria-hidden />}
-                          {s.micOn ? <Mic className="size-4" /> : <MicOff className="size-4" />}
-                        </button>
                         <button
                           type="submit"
                           disabled={!canType || !draft.trim()}
-                          className="grid size-11 shrink-0 place-items-center rounded-full bg-signal text-ink transition-opacity disabled:opacity-30"
+                          className="grid size-11 shrink-0 place-items-center bg-signal text-ink transition-opacity disabled:opacity-30"
                           aria-label="Send"
                         >
                           <Send className="size-4" />
                         </button>
                       </form>
                     )}
-                    {s.micError && <p className="mt-2 text-sm text-orange">{s.micError}</p>}
-                    {s.micOn ? (
-                      <p className="label mt-2 text-[0.58rem] text-dim">
-                        <span className="text-signal">Mic on · just talk.</span> Your browser&rsquo;s speech service transcribes it. Headphones help if agent voice is on.
-                      </p>
-                    ) : (
-                      !s.micError && s.support.stt && <p className="label mt-2 text-[0.58rem] text-dim">Tap the mic to talk, or type.</p>
-                    )}
+                    {s.micError && <p className="mt-3 text-sm text-orange">{s.micError}</p>}
+                    <details className="mt-4 text-sm">
+                      <summary className="label cursor-pointer text-dim hover:text-paper">Full transcript</summary>
+                      <ol className="mt-3 max-h-56 space-y-2 overflow-y-auto pr-2" data-lenis-prevent>
+                        {s.entries.map((e) => (
+                          <li key={e.id} className={e.who === "agent" ? "text-paper/85" : e.who === "caller" ? "font-mono text-signal/90" : "label text-dim"}>
+                            {e.who === "agent" ? "Courtside: " : e.who === "caller" ? "You: " : ""}
+                            {e.who === "agent" ? e.text.split(" ").slice(0, e.shown).join(" ") : e.text}
+                            {e.cut ? " —" : ""}
+                          </li>
+                        ))}
+                      </ol>
+                    </details>
                   </div>
-                </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
 
-                {/* Under the hood */}
-                <aside className="flex flex-col gap-4 lg:col-span-4" aria-label="Under the hood">
-                  <div className="glass rounded-sm border border-line p-4">
-                    <p className="label text-muted">Conversation state</p>
-                    <div className="mt-3">
-                      <SlotBoard slots={s.agent.slots} filled={s.turn?.filled ?? []} />
-                    </div>
-                    <dl className="mt-4 grid grid-cols-2 gap-y-2.5 text-sm">
-                      <dt className="label pt-0.5 text-[0.6rem] text-muted">Stage</dt>
-                      <dd className="font-mono text-paper">{s.agent.stage}</dd>
-                      <dt className="label pt-0.5 text-[0.6rem] text-muted">Last intent</dt>
-                      <dd className="font-mono text-paper">{s.turn?.intent ?? "—"}</dd>
-                      <dt className="label pt-0.5 text-[0.6rem] text-muted">Turns</dt>
-                      <dd className="font-mono text-paper">{s.agent.turns}</dd>
-                    </dl>
-                  </div>
-
-                  <div className="glass rounded-sm border border-line p-4">
-                    <p className="label text-muted">Last turn timing</p>
-                    <div className="mt-3 space-y-3">
-                      <div>
-                        <div className="flex justify-between text-sm">
-                          <span className="text-paper/80">Rules engine</span>
-                          <span className="font-mono text-signal">{s.turn ? (s.turn.engineMs < 0.1 ? "< 0.1 ms" : `${s.turn.engineMs.toFixed(2)} ms`) : "—"}</span>
-                        </div>
-                        <p className="label mt-0.5 text-[0.55rem] text-dim">Measured in your browser</p>
-                      </div>
-                      <div>
-                        <div className="flex justify-between text-sm">
-                          <span className="text-paper/80">Think time</span>
-                          <span className="font-mono text-orange">{s.turn ? `${s.turn.thinkMs} ms` : "—"}</span>
-                        </div>
-                        <p className="label mt-0.5 text-[0.55rem] text-dim">Artificial delay standing in for a model call</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="glass rounded-sm border border-line p-4">
-                    <p className="label text-muted">Things to try</p>
-                    <ul className="mt-3 space-y-2">
-                      {TRY.map((t) => (
-                        <li key={t} className="flex gap-2.5 text-sm text-paper/80">
-                          <span className="text-signal">›</span>
-                          {t}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </aside>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {/* Under the hood */}
+          <aside className="grid gap-px border border-line bg-line sm:grid-cols-3 lg:col-span-12" aria-label="Under the hood">
+            <div className="bg-ink/90 p-5 backdrop-blur-xl md:p-6">
+              <Flow agent={s.agent} turn={s.turn} />
+            </div>
+            <div className="bg-ink/90 p-5 backdrop-blur-xl md:p-6">
+              <SlotBoard slots={s.agent.slots} filled={s.turn?.filled ?? []} />
+            </div>
+            <div className="bg-ink/90 p-5 backdrop-blur-xl md:p-6">
+              <Waterfall turn={s.turn} />
+            </div>
+          </aside>
         </div>
 
         <div className="mt-20 md:mt-28">
           <p className="label text-muted">How the loop works</p>
-          <ol className="mt-5 grid gap-px overflow-hidden rounded-sm border border-line bg-line sm:grid-cols-2 lg:grid-cols-5">
+          <ol className="mt-5 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-5">
             {NOTES.map((n, i) => (
-              <FadeUp as="li" key={n.title} delay={i * 0.06} className="bg-[#0b0d10]/80 p-5 backdrop-blur-xl">
+              <FadeUp as="li" key={n.title} delay={i * 0.05} className="border-t border-signal/50 pt-4">
                 <span className="font-mono text-xs text-signal">{String(i + 1).padStart(2, "0")}</span>
                 <h3 className="mt-3 font-semibold text-paper">{n.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-paper/65">{n.body}</p>
@@ -450,7 +447,7 @@ export function VoiceLab() {
             ))}
           </ol>
           <p className="mt-4 text-sm text-dim">
-            The demo is a teaching version of the loop. It is not the internals of any system I&rsquo;ve built at work, and it runs entirely in your browser.
+            A teaching version of the loop: rule-based, no model attached. It is not the internals of any system I&rsquo;ve built at work, and it runs entirely in your browser.
           </p>
         </div>
       </div>

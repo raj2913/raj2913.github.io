@@ -1,173 +1,145 @@
 "use client";
 
 import Link from "next/link";
+import { motion, useMotionValue, useScroll, useTransform } from "motion/react";
 import { ArrowUpRight } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { GithubIcon } from "@/components/ui/BrandIcons";
 import { archive, projects, type Project } from "@/content/projects";
 import { FadeUp, MaskLine } from "@/components/motion/Reveal";
 import { SectionTag } from "@/components/ui/SectionTag";
-import { Orbit } from "@/components/ui/Orbit";
 import { PlayDiagram } from "@/components/work/PlayDiagram";
-import { ScrollExpand, Tilt } from "@/components/motion/Depth";
+import { useReducedMotionSafe } from "@/components/motion/useReducedMotionSafe";
 
 const ACCENT_TEXT = { orange: "text-orange", signal: "text-signal", paper: "text-paper" } as const;
 
 function Play({ p }: { p: Project }) {
   return (
-    <article id={`play-${p.slug}`} className="relative border-t border-line py-20 md:py-28" aria-labelledby={`play-${p.slug}-title`}>
-      {/* The jersey number, cropped by the section edge */}
-      <svg viewBox="0 0 200 150" className="pointer-events-none absolute -top-6 right-0 w-[clamp(14rem,40vw,36rem)] select-none" aria-hidden>
-        <text x="200" y="146" textAnchor="end" fontSize="190" fill="rgb(244 242 237 / 0.035)" style={{ fontFamily: "var(--font-anton)" }}>
-          {p.number}
-        </text>
-      </svg>
-
-      <div className="relative grid gap-10 lg:grid-cols-12 lg:gap-14">
-        <div className="lg:col-span-5">
-          <div className="lg:sticky lg:top-28">
-            <p className="label flex items-center gap-3 text-muted">
-              <span className={ACCENT_TEXT[p.accent]}>Play {p.number}</span>
-              <span>·</span>
-              <span>{p.year}</span>
-            </p>
-            <h3 id={`play-${p.slug}-title`} className="font-display mt-4 text-[clamp(4rem,10vw,8.5rem)]">
-              <MaskLine>{p.title}</MaskLine>
-            </h3>
-            <p className="mt-4 text-xl leading-snug text-paper md:text-2xl">{p.tagline}</p>
-
-            <div className="mt-8 rounded-sm border-l-2 border-orange bg-paper/[0.03] py-3 pl-4 pr-3">
-              <p className="label text-orange">Play call: {p.call}</p>
-              <p className="mt-1.5 text-[0.95rem] leading-snug text-paper/75">{p.callNote}</p>
-            </div>
-
-            <div className="mt-8 flex flex-wrap gap-2">
-              {p.stack.map((s) => (
-                <span key={s} className="rounded-full border border-line px-3 py-1 font-mono text-[0.7rem] text-paper/75">
-                  {s}
-                </span>
-              ))}
-            </div>
-            <p className="label mt-6 text-dim">{p.role}</p>
-
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link
-                href={`/work/${p.slug}/`}
-                data-cursor="Read"
-                className="group inline-flex items-center gap-2.5 rounded-full bg-paper px-5 py-3 text-sm font-semibold text-ink transition-colors hover:bg-orange"
-              >
-                Read the case study
-                <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-              </Link>
-              <a
-                href={p.repo}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2.5 rounded-full border border-paper/25 px-5 py-3 text-sm font-semibold transition-colors hover:border-paper"
-              >
-                <GithubIcon /> Source
-              </a>
-            </div>
-          </div>
+    <article id={`play-${p.slug}`} className="grid w-full shrink-0 scroll-mt-24 items-center gap-10 lg:w-[84vw] lg:max-w-[1500px] lg:grid-cols-12 lg:gap-12" aria-labelledby={`play-${p.slug}-title`}>
+      <div className="lg:col-span-5">
+        <p className="label flex items-center gap-3 text-muted">
+          <span className={ACCENT_TEXT[p.accent]}>Play {p.number}</span>
+          <span className="h-px w-8 bg-line" aria-hidden />
+          <span>{p.year}</span>
+        </p>
+        <h3 id={`play-${p.slug}-title`} className="font-wide mt-5 text-[clamp(3.2rem,6.4vw,6.6rem)]">
+          {p.title}
+        </h3>
+        <p className="mt-5 max-w-[28rem] text-xl leading-snug text-paper md:text-[1.45rem]">{p.tagline}</p>
+        <div className="mt-7 max-w-[30rem] border-l-2 border-orange pl-4">
+          <p className="label text-orange">Play call: {p.call}</p>
+          <p className="mt-1.5 text-[0.95rem] leading-snug text-paper/70">{p.callNote}</p>
         </div>
-
-        <div className="lg:col-span-7">
-          <ScrollExpand>
-            <PlayDiagram project={p} />
-          </ScrollExpand>
-
-          <div className="mt-10 grid gap-10 md:grid-cols-2">
-            <FadeUp>
-              <h4 className="label text-muted">The problem</h4>
-              <p className="mt-3 leading-relaxed text-paper/85">{p.problem}</p>
-            </FadeUp>
-            <FadeUp delay={0.08}>
-              <h4 className="label text-muted">The approach</h4>
-              <p className="mt-3 leading-relaxed text-paper/85">{p.approach}</p>
-            </FadeUp>
-          </div>
-
-          <FadeUp className="mt-10">
-            <h4 className="label text-muted">Calls I made</h4>
-            <ol className="mt-4 space-y-4">
-              {p.decisions.map((d, i) => (
-                <li key={d} className="grid grid-cols-[2rem_1fr] gap-2 border-t border-line pt-4">
-                  <span className={`font-mono text-xs ${ACCENT_TEXT[p.accent]}`}>{String(i + 1).padStart(2, "0")}</span>
-                  <span className="leading-relaxed text-paper/85">{d}</span>
-                </li>
-              ))}
-            </ol>
-          </FadeUp>
-
-          <FadeUp className="mt-10">
-          <Tilt className="glass rounded-sm border border-line p-5 md:p-6" max={4}>
-            <h4 className="label flex items-center gap-2 text-paper">
-              <span className="size-1.5 rounded-full bg-orange" /> Box score <span className="text-dim">· documented in the repo</span>
-            </h4>
-            <ul className="mt-4 space-y-2.5">
-              {p.outcome.map((o) => (
-                <li key={o} className="text-[0.95rem] leading-relaxed text-paper/80">
-                  {o}
-                </li>
-              ))}
-            </ul>
-          </Tilt>
-          </FadeUp>
+        <p className="mt-7 max-w-[30rem] font-mono text-[0.72rem] leading-relaxed text-paper/60">{p.stack.join("  ·  ")}</p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link href={`/work/${p.slug}/`} className="btn btn-hot" data-cursor="Read">
+            Case study <ArrowUpRight className="size-4" />
+          </Link>
+          <a href={p.repo} target="_blank" rel="noreferrer" className="btn btn-line">
+            <GithubIcon /> Source
+          </a>
         </div>
+      </div>
+      <div className="lg:col-span-7">
+        <PlayDiagram project={p} />
       </div>
     </article>
   );
 }
 
-export function Work() {
-  return (
-    <section id="work" className="relative scroll-mt-16 px-5 pb-20 pt-10 sm:px-8 lg:px-12" aria-labelledby="work-title">
-      <Orbit className="right-[4vw] top-[2rem] h-[13rem] w-[24vw]" />
-      <div className="mx-auto max-w-[1600px]">
-        <div className="grid gap-8 pb-16 md:pb-20 lg:grid-cols-12">
-          <div className="lg:col-span-8">
-            <SectionTag n="02">The playbook</SectionTag>
-            <h2 id="work-title" className="font-display mt-8 text-[clamp(3.4rem,10vw,10rem)]">
-              <MaskLine>Three plays,</MaskLine>
-              <MaskLine delay={0.08}>
-                <span className="text-outline">tip to buzzer</span>
-                <span className="text-orange">.</span>
-              </MaskLine>
-            </h2>
-          </div>
-          <FadeUp className="self-end lg:col-span-4">
-            <p className="leading-relaxed text-paper/70">
-              Personal projects I designed and built end to end. Each diagram is the real architecture, drawn the way a coach would draw it: <span className="text-paper">O</span> handles the ball, <span className="text-paper">X</span> is a check that can stop it, <span className="text-orange">◎</span> is where it scores. Hover, tap or tab through the nodes.
-            </p>
-          </FadeUp>
-        </div>
+// Desktop: the plays pin to the screen and slide past sideways as you scroll. Phones and reduced motion: a plain stack.
+function Track() {
+  const pin = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotionSafe();
+  const distance = useMotionValue(0);
+  useEffect(() => {
+    const measure = () => {
+      const t = track.current;
+      distance.set(t && window.innerWidth >= 1024 ? Math.max(0, t.scrollWidth - window.innerWidth) : 0);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [distance]);
+  const { scrollYProgress } = useScroll({ target: pin, offset: ["start start", "end end"] });
+  const x = useTransform(() => -distance.get() * scrollYProgress.get());
+  const bar = useTransform(scrollYProgress, [0, 1], [0, 1]);
 
+  if (reduce)
+    return (
+      <div className="frame flex flex-col gap-24">
         {projects.map((p) => (
           <Play key={p.slug} p={p} />
         ))}
-
-        <div id="archive" className="scroll-mt-24 border-t border-line pt-10">
-          <p className="label text-muted">From the archive</p>
-          <ul className="mt-4 grid gap-px overflow-hidden rounded-sm border border-line bg-line md:grid-cols-2">
-            {archive.map((a) => (
-              <li key={a.title} className="bg-ink/80 p-5 backdrop-blur-xl">
-                {a.href ? (
-                  <a href={a.href} target="_blank" rel="noreferrer" className="group flex items-start justify-between gap-4">
-                    <span>
-                      <span className="block font-semibold text-paper group-hover:text-orange">{a.title}</span>
-                      <span className="mt-1 block text-sm text-paper/65">{a.note}</span>
-                    </span>
-                    <ArrowUpRight className="size-4 shrink-0 text-muted transition-colors group-hover:text-orange" />
-                  </a>
-                ) : (
-                  <>
-                    <span className="block font-semibold text-paper">{a.title}</span>
-                    <span className="mt-1 block text-sm text-paper/65">{a.note}</span>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
+      </div>
+    );
+  return (
+    <div ref={pin} className="lg:h-[300svh]">
+      <div className="lg:sticky lg:top-0 lg:flex lg:h-svh lg:flex-col lg:justify-center lg:overflow-hidden">
+        <motion.div ref={track} style={{ x }} className="frame flex flex-col gap-24 lg:max-w-none lg:flex-row lg:gap-[8vw] lg:pr-[8vw]">
+          {projects.map((p) => (
+            <Play key={p.slug} p={p} />
+          ))}
+        </motion.div>
+        <div className="frame mt-10 hidden items-center gap-4 lg:flex" aria-hidden>
+          <span className="label text-dim">Plays</span>
+          <div className="h-px flex-1 bg-line">
+            <motion.div className="h-px origin-left bg-orange" style={{ scaleX: bar }} />
+          </div>
+          <span className="label text-dim">0{projects.length}</span>
         </div>
+      </div>
+    </div>
+  );
+}
+
+export function Work() {
+  return (
+    <section id="work" className="relative scroll-mt-0 bg-ink/70 pt-28" aria-labelledby="work-title">
+      <div className="frame grid gap-8 pb-16 lg:grid-cols-12">
+        <div className="lg:col-span-8">
+          <SectionTag n="02">The playbook</SectionTag>
+          <h2 id="work-title" className="font-display mt-8 text-[clamp(3.4rem,9vw,9.5rem)]">
+            <MaskLine>Three plays,</MaskLine>
+            <MaskLine delay={0.06}>
+              <span className="text-orange">tip to buzzer.</span>
+            </MaskLine>
+          </h2>
+        </div>
+        <FadeUp className="self-end lg:col-span-4">
+          <p className="leading-relaxed text-paper/70">
+            Personal projects I designed and built end to end. Each diagram is the real architecture, drawn the way a coach would draw it:{" "}
+            <span className="text-paper">O</span> handles the ball, <span className="text-paper">X</span> is a check that can stop it, and{" "}
+            <span className="text-paper">◎</span> is where it scores. Hover or tab through the nodes.
+          </p>
+        </FadeUp>
+      </div>
+
+      <Track />
+
+      <div id="archive" className="frame scroll-mt-24 pb-28 pt-24">
+        <p className="label text-muted">Off the bench · earlier work</p>
+        <ul className="mt-5 grid border-t border-line md:grid-cols-2">
+          {archive.map((a) => (
+            <li key={a.title} className="border-b border-line py-5 md:odd:pr-8 md:even:border-l md:even:pl-8">
+              {a.href ? (
+                <a href={a.href} target="_blank" rel="noreferrer" className="group flex items-start justify-between gap-4">
+                  <span>
+                    <span className="block font-semibold text-paper transition-colors group-hover:text-orange">{a.title}</span>
+                    <span className="mt-1 block text-sm text-paper/65">{a.note}</span>
+                  </span>
+                  <ArrowUpRight className="size-4 shrink-0 text-muted transition-colors group-hover:text-orange" />
+                </a>
+              ) : (
+                <>
+                  <span className="block font-semibold text-paper">{a.title}</span>
+                  <span className="mt-1 block text-sm text-paper/65">{a.note}</span>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

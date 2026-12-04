@@ -7,7 +7,6 @@ import { education, roles, type Role } from "@/content/experience";
 import { EASE, FadeUp, MaskLine } from "@/components/motion/Reveal";
 import { Odometer } from "@/components/motion/Depth";
 import { SectionTag } from "@/components/ui/SectionTag";
-import { Orbit } from "@/components/ui/Orbit";
 
 function RoleRow({ r }: { r: Role }) {
   const [open, setOpen] = useState(!!r.current);
@@ -25,7 +24,7 @@ function RoleRow({ r }: { r: Role }) {
         </p>
         <p className="label mt-1 text-dim">{r.location}</p>
         {r.current && (
-          <p className="label mt-4 inline-flex items-center gap-2 rounded-full border border-orange/50 px-3 py-1.5 text-[0.6rem] text-orange">
+          <p className="label mt-4 inline-flex items-center gap-2 rounded-none border border-orange/50 px-3 py-1.5 text-[0.6rem] text-orange">
             <span className="live-dot size-1.5 rounded-full bg-orange" /> Now playing
           </p>
         )}
@@ -81,7 +80,7 @@ function RoleRow({ r }: { r: Role }) {
           </ul>
           <div className="mt-5 flex flex-wrap gap-2">
             {r.tags.map((t) => (
-              <span key={t} className="rounded-full border border-line px-3 py-1 font-mono text-[0.68rem] text-paper/65">
+              <span key={t} className="rounded-none border border-line px-3 py-1 font-mono text-[0.68rem] text-paper/65">
                 {t}
               </span>
             ))}
@@ -98,17 +97,15 @@ export function Experience() {
   const fill = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
 
   return (
-    <section id="experience" className="relative scroll-mt-16 px-5 py-28 sm:px-8 md:py-36 lg:px-12" aria-labelledby="exp-title">
-      <Orbit className="right-[4vw] top-[7rem] h-[13rem] w-[28vw]" />
-      <div className="mx-auto max-w-[1600px]">
+    <section id="experience" className="relative scroll-mt-0 bg-ink/35 py-28 md:py-40" aria-labelledby="exp-title">
+      <div className="frame">
         <div className="grid gap-8 lg:grid-cols-12">
           <div className="lg:col-span-8">
             <SectionTag n="04">The game log</SectionTag>
             <h2 id="exp-title" className="font-display mt-8 text-[clamp(3.4rem,10vw,10rem)]">
               <MaskLine>Minutes</MaskLine>
-              <MaskLine delay={0.08}>
-                <span className="text-outline">on the floor</span>
-                <span className="text-orange">.</span>
+              <MaskLine delay={0.06}>
+                <span className="text-orange">on the floor.</span>
               </MaskLine>
             </h2>
           </div>

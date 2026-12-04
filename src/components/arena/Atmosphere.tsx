@@ -3,9 +3,9 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import Lenis from "lenis";
 import { motion, useMotionValue, useSpring } from "motion/react";
-import { whenReady, wireStage } from "./stage";
+import { whenReady, wireArena } from "@/components/arena/rig";
 
-const World = lazy(() => import("./World"));
+const Arena = lazy(() => import("@/components/arena/Arena"));
 
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const finePointer = () => matchMedia("(pointer: fine)").matches;
@@ -24,6 +24,7 @@ function useLenis(on: boolean) {
   useEffect(() => {
     if (!on) return;
     const lenis = new Lenis({ lerp: 0.09, smoothWheel: true, wheelMultiplier: 0.95 });
+    (window as Window & { __lenis?: Lenis }).__lenis = lenis;
     let raf = requestAnimationFrame(function loop(t) {
       lenis.raf(t);
       raf = requestAnimationFrame(loop);
@@ -86,21 +87,24 @@ function Cursor() {
 
 export function Atmosphere() {
   const [env, setEnv] = useState<{ world: boolean; still: boolean; cursor: boolean } | null>(null);
+  const [lit, setLit] = useState(false);
   useEffect(() => {
-    wireStage();
+    wireArena();
     const still = reducedMotion();
-    // The 3D world loads after the first screen has painted, never in its way.
-    return whenReady(() => setEnv({ world: webgl(), still, cursor: finePointer() && !still }));
+    // The arena loads after the first screen has painted, never in its way. Reduced motion keeps the poster.
+    // Only the home page has the arena; case studies are plain reading pages.
+    const home = !!document.getElementById("top");
+    return whenReady(() => setEnv({ world: home && webgl() && !still, still, cursor: finePointer() && !still }));
   }, []);
   useLenis(!!env && !env.still);
   return (
     <>
-      <div className="atmos" aria-hidden />
+      <div className="poster" aria-hidden />
       {env?.world && (
         <Suspense fallback={null}>
-          <motion.div className="world-wrap" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.6 }}>
-            <World still={env.still} />
-          </motion.div>
+          <div className={`arena-wrap${lit ? " lit" : ""}`}>
+            <Arena onReady={() => setLit(true)} />
+          </div>
         </Suspense>
       )}
       <div className="veil" aria-hidden />

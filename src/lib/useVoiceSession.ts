@@ -13,12 +13,30 @@ export type Entry = {
   cut?: boolean;
 };
 
-export type TurnInfo = { intent: Intent; filled: (keyof Slots)[]; engineMs: number; thinkMs: number };
+// Per-turn timing, for the latency strip: waiting for the caller to finish, the rules engine, the stand-in
+// "model" delay, and how long the voice took to start.
+export type TurnInfo = { intent: Intent; filled: (keyof Slots)[]; endpointMs: number; engineMs: number; thinkMs: number; ttsMs?: number; spoken: boolean };
 
 const SILENCE_MS = 9000;
 // Browsers can take many seconds to mark speech final, or never do. Treat this much quiet after the last partial as end of turn.
 const ENDPOINT_MS = 1100;
 const WORD_MS = 190;
+
+// The best voice this browser has: natural/neural/premium voices first, then well-known good ones, then any English.
+let chosen: SpeechSynthesisVoice | null | undefined;
+function bestVoice() {
+  if (chosen !== undefined || typeof window === "undefined" || !("speechSynthesis" in window)) return chosen ?? null;
+  const voices = window.speechSynthesis.getVoices().filter((v) => /^en(-|_|$)/i.test(v.lang));
+  if (!voices.length) return null; // not loaded yet; try again next line
+  const score = (v: SpeechSynthesisVoice) =>
+    (/natural|neural/i.test(v.name) ? 50 : 0) +
+    (/premium|enhanced/i.test(v.name) ? 40 : 0) +
+    (/google (uk|us) english|samantha|daniel|serena|karen|moira|aria|jenny|sonia|libby/i.test(v.name) ? 25 : 0) +
+    (/en-(gb|in|au)/i.test(v.lang) ? 4 : /en-us/i.test(v.lang) ? 3 : 0) +
+    (v.localService ? 0 : 2);
+  chosen = voices.sort((a, b) => score(b) - score(a))[0] ?? null;
+  return chosen;
+}
 
 // Minimal Web Speech API typing (not in every TS DOM lib, and prefixed in Chrome).
 type Recognition = {
@@ -50,6 +68,9 @@ export function useVoiceSession() {
   const [micError, setMicError] = useState<string | null>(null);
   const [partial, setPartial] = useState("");
   const [support, setSupport] = useState({ stt: false, tts: false });
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  // How long we waited to decide the caller had finished (voice only), consumed by the next turn.
+  const endpointWait = useRef(0);
 
   // Refs mirror state for timer and event callbacks.
   const phaseRef = useRef<Phase>("idle");
@@ -73,6 +94,7 @@ export function useVoiceSession() {
   // Sound on the mic but no words back means the browser's speech service isn't working.
   const gotWords = useRef(false);
   const endpoint = useRef<number | null>(null);
+  const lastPartialAt = useRef(0);
   const loudMs = useRef(0);
   // Speech that lands while the agent is thinking waits for the next turn instead of being dropped.
   const pending = useRef("");
@@ -139,9 +161,13 @@ export function useVoiceSession() {
         onDone();
       };
 
+      const t0 = performance.now();
       if (voiceRef.current && "speechSynthesis" in window) {
         const u = new SpeechSynthesisUtterance(text);
-        u.rate = 1.05;
+        const v = bestVoice();
+        if (v) u.voice = v;
+        u.rate = 1.04;
+        u.onstart = () => setTurn((t) => (t ? { ...t, ttsMs: performance.now() - t0 } : t));
         u.onboundary = (ev) => {
           if (ev.name && ev.name !== "word") return;
           setShown(id, Math.min(words.length, text.slice(0, ev.charIndex).split(" ").length));
@@ -159,6 +185,7 @@ export function useVoiceSession() {
           if (elapsed > words.length * WORD_MS * 1.8 + 4000) finish();
         }, 300);
       } else {
+        setTurn((t) => (t ? { ...t, ttsMs: 0 } : t));
         let shown = 0;
         revealTimer.current = window.setInterval(() => {
           shown += 1;
@@ -220,7 +247,8 @@ export function useVoiceSession() {
         const thinkMs = 520 + Math.round(Math.random() * 380);
         agentRef.current = result.state;
         setAgent(result.state);
-        setTurn({ intent: result.intent, filled: result.filled, engineMs, thinkMs });
+        setTurn({ intent: result.intent, filled: result.filled, endpointMs: endpointWait.current, engineMs, thinkMs, spoken: endpointWait.current > 0 });
+        endpointWait.current = 0;
         later(() => speak(result.reply, afterAgentTurn), thinkMs);
       };
       if (wasInterrupt) later(begin, 450);
@@ -251,7 +279,11 @@ export function useVoiceSession() {
     setEntries([]);
     shownRef.current = {};
     pending.current = "";
-    later(() => speak(OPENER, afterAgentTurn), 350);
+    endpointWait.current = 0;
+    setStartedAt(Date.now());
+    bestVoice();
+    // A ring before the pickup.
+    later(() => speak(OPENER, afterAgentTurn), 1400);
     go("processing");
   }, [afterAgentTurn, go, speak]);
 
@@ -314,10 +346,12 @@ export function useVoiceSession() {
         if (!heard || isEcho(heard)) continue;
         if (r.isFinal) {
           setPartial("");
+          endpointWait.current = Math.max(1, performance.now() - lastPartialAt.current);
           handleRef.current(heard);
         } else interim += r[0].transcript;
       }
       const said = interim.trim();
+      if (said) lastPartialAt.current = performance.now();
       setPartial(said);
       if (said) {
         if (phaseRef.current === "listening") clearSilence();
@@ -327,6 +361,7 @@ export function useVoiceSession() {
           // Close the turn ourselves. Aborting discards this session, so the same words can't arrive again as a final.
           setPartial("");
           rec.abort();
+          endpointWait.current = ENDPOINT_MS;
           handleRef.current(said);
         }, ENDPOINT_MS);
       }
@@ -436,6 +471,7 @@ export function useVoiceSession() {
     clearSilence();
     stopMic();
     go("idle");
+    setStartedAt(null);
   }, [go, stopMic]);
 
   useEffect(
@@ -460,6 +496,7 @@ export function useVoiceSession() {
     micError,
     partial,
     support,
+    startedAt,
     level,
     start,
     end,
