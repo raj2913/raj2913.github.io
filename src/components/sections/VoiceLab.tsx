@@ -8,6 +8,7 @@ import { useVoiceSession, type Phase } from "@/lib/useVoiceSession";
 import { Waveform } from "@/components/voice/Waveform";
 import { EASE, FadeUp, MaskLine } from "@/components/motion/Reveal";
 import { SectionTag } from "@/components/ui/SectionTag";
+import { Orbit } from "@/components/ui/Orbit";
 
 const RAIL: { id: Phase; label: string }[] = [
   { id: "listening", label: "Listening" },
@@ -150,7 +151,8 @@ export function VoiceLab() {
   const chips = s.phase === "ended" ? [] : suggestions[s.agent.stage];
 
   return (
-    <section id="voice-lab" className="relative scroll-mt-16 overflow-hidden bg-[#0b0d10] px-5 py-28 sm:px-8 md:py-36 lg:px-12" aria-labelledby="lab-title">
+    <section id="voice-lab" className="relative scroll-mt-16 overflow-hidden bg-[#0b0d10]/55 px-5 py-28 sm:px-8 md:py-36 lg:px-12" aria-labelledby="lab-title">
+      <Orbit className="right-[5vw] top-[8rem] h-[19rem] w-[26vw]" />
       <div className="scanlines pointer-events-none absolute inset-0" aria-hidden />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-ink to-transparent" aria-hidden />
       <div className="pointer-events-none absolute -right-[20vw] top-[10%] size-[60vw] rounded-full bg-[radial-gradient(circle,rgb(124_200_255/0.08),transparent_65%)]" aria-hidden />
@@ -180,7 +182,7 @@ export function VoiceLab() {
             {!open ? (
               <motion.div
                 key="closed"
-                className="relative overflow-hidden rounded-sm border border-line bg-ink/60"
+                className="relative overflow-hidden glass rounded-sm border border-line"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0, transition: { duration: 0.25 } }}
@@ -198,6 +200,7 @@ export function VoiceLab() {
                   <button
                     type="button"
                     onClick={enter}
+                    data-cursor="Enter"
                     className="group relative inline-flex shrink-0 items-center gap-4 overflow-hidden rounded-full border border-signal/60 bg-signal/10 py-4 pl-6 pr-4 font-semibold text-paper transition-colors hover:bg-signal hover:text-ink"
                   >
                     <span className="label text-[0.78rem] tracking-[0.18em]">Enter the voice lab</span>
@@ -216,7 +219,7 @@ export function VoiceLab() {
                 transition={{ duration: 0.7, ease: EASE }}
               >
                 {/* Console */}
-                <div className="flex min-w-0 flex-col overflow-hidden rounded-sm border border-line bg-ink/80 lg:col-span-8">
+                <div className="flex min-w-0 flex-col overflow-hidden glass rounded-sm border border-line lg:col-span-8">
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
                     <div className="flex items-center gap-3">
                       <span className="label text-paper">Courtside</span>
@@ -383,7 +386,7 @@ export function VoiceLab() {
 
                 {/* Under the hood */}
                 <aside className="flex flex-col gap-4 lg:col-span-4" aria-label="Under the hood">
-                  <div className="rounded-sm border border-line bg-ink/80 p-4">
+                  <div className="glass rounded-sm border border-line p-4">
                     <p className="label text-muted">Conversation state</p>
                     <div className="mt-3">
                       <SlotBoard slots={s.agent.slots} filled={s.turn?.filled ?? []} />
@@ -398,7 +401,7 @@ export function VoiceLab() {
                     </dl>
                   </div>
 
-                  <div className="rounded-sm border border-line bg-ink/80 p-4">
+                  <div className="glass rounded-sm border border-line p-4">
                     <p className="label text-muted">Last turn timing</p>
                     <div className="mt-3 space-y-3">
                       <div>
@@ -418,7 +421,7 @@ export function VoiceLab() {
                     </div>
                   </div>
 
-                  <div className="rounded-sm border border-line bg-ink/80 p-4">
+                  <div className="glass rounded-sm border border-line p-4">
                     <p className="label text-muted">Things to try</p>
                     <ul className="mt-3 space-y-2">
                       {TRY.map((t) => (
@@ -439,7 +442,7 @@ export function VoiceLab() {
           <p className="label text-muted">How the loop works</p>
           <ol className="mt-5 grid gap-px overflow-hidden rounded-sm border border-line bg-line sm:grid-cols-2 lg:grid-cols-5">
             {NOTES.map((n, i) => (
-              <FadeUp as="li" key={n.title} delay={i * 0.06} className="bg-[#0b0d10] p-5">
+              <FadeUp as="li" key={n.title} delay={i * 0.06} className="bg-[#0b0d10]/80 p-5 backdrop-blur-xl">
                 <span className="font-mono text-xs text-signal">{String(i + 1).padStart(2, "0")}</span>
                 <h3 className="mt-3 font-semibold text-paper">{n.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-paper/65">{n.body}</p>

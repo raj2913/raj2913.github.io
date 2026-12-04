@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
+import { Orbit } from "@/components/ui/Orbit";
 import { ArrowUp, ArrowUpRight, CalendarDays, Check, Copy, FileText, Mail, MessageSquare, Phone } from "lucide-react";
 import { useState } from "react";
 import { site } from "@/content/site";
@@ -59,7 +60,9 @@ export function Contact() {
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("message");
 
   return (
-    <section id="contact" className="relative overflow-hidden bg-ink" aria-labelledby="contact-title">
+    <section id="contact" className="relative overflow-hidden" aria-labelledby="contact-title">
+      <Orbit className="right-[5vw] top-[7rem] h-[14rem] w-[15vw]" />
+      <Orbit className="left-[2vw] top-[23rem] h-[14rem] w-[16vw]" />
       <div className="relative flex min-h-svh flex-col">
         {/* After the game: one light left on over centre court */}
         <div className="absolute inset-x-0 top-0 h-svh [perspective:1100px] [perspective-origin:50%_0%]" aria-hidden>
@@ -106,7 +109,7 @@ export function Contact() {
 
           <FadeUp delay={0.3} className="mt-14 grid w-full max-w-6xl gap-4 lg:grid-cols-12">
             {/* Message or 1:1 */}
-            <div className="min-w-0 overflow-hidden rounded-sm border border-line bg-ink-2/95 lg:col-span-8">
+            <div className="min-w-0 overflow-hidden glass rounded-sm border border-line lg:col-span-8">
               <div role="tablist" aria-label="How to reach Raj" className="flex border-b border-line">
                 {TABS.map((t) => {
                   const on = tab === t.id;
@@ -138,7 +141,7 @@ export function Contact() {
             </div>
 
             {/* Direct lines */}
-            <aside className="flex flex-col rounded-sm border border-line bg-ink-2/95 p-5 md:p-6 lg:col-span-4" aria-label="Direct contact">
+            <aside className="flex flex-col glass rounded-sm border border-line p-5 md:p-6 lg:col-span-4" aria-label="Direct contact">
               <p className="label text-orange">Direct lines</p>
               <ul className="mt-2">
                 <Line icon={<Mail className="size-4" />} label="Email" value={site.email} href={`mailto:${site.email}`} copy={site.email} />

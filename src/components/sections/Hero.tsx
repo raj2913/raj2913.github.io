@@ -9,13 +9,16 @@ import {
   AnimatePresence,
 } from "motion/react";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { site } from "@/content/site";
 import { Ball } from "@/components/court/Ball";
 import { CourtLines } from "@/components/court/CourtLines";
 import { EASE, MaskLine } from "@/components/motion/Reveal";
 import { Magnetic } from "@/components/ui/Magnetic";
 import { useReducedMotionSafe } from "@/components/motion/useReducedMotionSafe";
+import { whenReady } from "@/components/world/stage";
+
+const Ball3D = lazy(() => import("@/components/world/Ball3D"));
 
 const LIGHTS = [
   { left: "14%", rotate: 14, delay: 0.05, width: "26vw" },
@@ -28,6 +31,20 @@ export function Hero() {
   const reduce = useReducedMotionSafe();
   const [shots, setShots] = useState(0);
   const [shooting, setShooting] = useState(false);
+  // The SVG ball shows first; the WebGL ball fades in over it once it has rendered a frame.
+  const [use3d, setUse3d] = useState(false);
+  const [ball3d, setBall3d] = useState(false);
+  const spin = useRef(0);
+  useEffect(() => {
+    if (reduce) return;
+    return whenReady(() => {
+      try {
+        if (document.createElement("canvas").getContext("webgl2")) setUse3d(true);
+      } catch {
+        /* no WebGL: keep the SVG ball */
+      }
+    });
+  }, [reduce]);
 
   // Pointer parallax: one normalised pointer, read at different depths by each layer.
   const px = useSpring(useMotionValue(0), { stiffness: 60, damping: 18 });
@@ -86,6 +103,8 @@ export function Hero() {
     if (shooting) return;
     setShooting(true);
     setShots((s) => s + 1);
+    spin.current = 1;
+    window.setTimeout(() => (spin.current = 0), 900);
     window.setTimeout(() => setShooting(false), reduce ? 50 : 1200);
   };
 
@@ -229,13 +248,21 @@ export function Hero() {
                 type="button"
                 onClick={shoot}
                 aria-label={`Take a shot. ${shots * 2} points so far.`}
+                data-cursor="Shoot"
                 className="relative block w-full cursor-pointer rounded-full"
                 animate={shooting ? { y: ["0%", "-140%", "0%"], rotate: [0, 260, 360], scale: [1, 0.7, 1] } : { y: "0%" }}
                 transition={shooting ? { duration: 1.1, ease: [0.45, 0, 0.2, 1], times: [0, 0.5, 1] } : { duration: 0.2 }}
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.97 }}
               >
-                <Ball className="w-full drop-shadow-[0_30px_50px_rgb(0_0_0/0.65)]" />
+                <Ball className={`w-full drop-shadow-[0_30px_50px_rgb(0_0_0/0.65)] transition-opacity duration-700 ${ball3d ? "opacity-0" : ""}`} />
+                {use3d && (
+                  <Suspense fallback={null}>
+                    <span className={`absolute -inset-[8%] drop-shadow-[0_30px_50px_rgb(0_0_0/0.65)] transition-opacity duration-700 ${ball3d ? "opacity-100" : "opacity-0"}`}>
+                      <Ball3D spin={spin} onReady={() => setBall3d(true)} />
+                    </span>
+                  </Suspense>
+                )}
               </motion.button>
             </motion.div>
 

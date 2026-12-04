@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Anton, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import { site } from "@/content/site";
 import { MotionRoot } from "@/components/motion/MotionRoot";
+import { Atmosphere } from "@/components/world/Atmosphere";
 import "./globals.css";
 
 const anton = Anton({ variable: "--font-anton", weight: "400", subsets: ["latin"] });
@@ -46,7 +47,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${anton.variable} ${grotesk.variable} ${jetbrains.variable}`}>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-        <MotionRoot>{children}</MotionRoot>
+        <MotionRoot>
+          <Atmosphere />
+          {children}
+        </MotionRoot>
         <div className="grain" aria-hidden />
       </body>
     </html>

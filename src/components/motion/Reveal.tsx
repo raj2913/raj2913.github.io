@@ -24,8 +24,9 @@ export function MaskLine({
     <motion.span className={`block overflow-hidden pb-[0.06em] -mb-[0.06em] ${className}`} initial="hidden" {...trigger}>
       <motion.span
         className="block will-change-transform"
-        variants={{ hidden: { y: "110%" }, show: { y: "0%" } }}
-        transition={{ duration: 0.9, ease: EASE, delay }}
+        variants={{ hidden: { y: "110%", rotate: 3 }, show: { y: "0%", rotate: 0 } }}
+        style={{ transformOrigin: "0% 100%" }}
+        transition={{ duration: 1.1, ease: EASE, delay }}
       >
         {children}
       </motion.span>
@@ -49,10 +50,10 @@ export function FadeUp({
   return (
     <Tag
       className={className}
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0, y: 40, filter: "blur(8px)" }}
+      whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
       viewport={{ once: true, margin: "0px 0px -8% 0px" }}
-      transition={{ duration: 0.8, ease: EASE, delay }}
+      transition={{ duration: 1, ease: EASE, delay }}
     >
       {children}
     </Tag>

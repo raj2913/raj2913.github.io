@@ -4,6 +4,8 @@ import { motion } from "motion/react";
 import { readDecideExecute, scoutingReport } from "@/content/site";
 import { EASE, FadeUp, MaskLine } from "@/components/motion/Reveal";
 import { SectionTag } from "@/components/ui/SectionTag";
+import { Orbit } from "@/components/ui/Orbit";
+import { Tilt } from "@/components/motion/Depth";
 
 // A film-room still: one possession drawn on a half court, and the same arc read as a waveform.
 function FilmStill() {
@@ -26,7 +28,7 @@ function FilmStill() {
   });
 
   return (
-    <figure className="relative overflow-hidden rounded-sm border border-line bg-ink-2">
+    <figure className="glass relative overflow-hidden rounded-sm border border-line">
       <div className="label flex items-center justify-between border-b border-line px-4 py-3 text-[0.62rem] text-muted">
         <span>Tape 07 · 4th quarter</span>
         <span className="led text-[0.8rem]">0:24</span>
@@ -86,7 +88,8 @@ function FilmStill() {
 
 export function About() {
   return (
-    <section id="about" className="relative scroll-mt-20 bg-ink px-5 pb-28 pt-28 sm:px-8 md:pb-40 md:pt-40 lg:px-12" aria-labelledby="about-title">
+    <section id="about" className="relative scroll-mt-20 px-5 pb-28 pt-28 sm:px-8 md:pb-40 md:pt-40 lg:px-12" aria-labelledby="about-title">
+      <Orbit className="right-[4vw] top-[9rem] h-[20rem] w-[22vw]" />
       <div className="mx-auto max-w-[1600px]">
         <SectionTag n="01">The read</SectionTag>
         <h2 id="about-title" className="font-display mt-8 text-[clamp(3rem,9vw,9.5rem)]">
@@ -132,9 +135,10 @@ export function About() {
           </div>
         </div>
 
-        <ol className="mt-24 grid gap-px overflow-hidden rounded-sm border border-line bg-line md:mt-32 md:grid-cols-3">
+        <ol className="mt-24 grid gap-4 md:mt-32 md:grid-cols-3">
           {readDecideExecute.map((s, i) => (
-            <FadeUp as="li" key={s.word} delay={i * 0.08} className="group relative bg-ink p-6 md:p-8">
+            <FadeUp as="li" key={s.word} delay={i * 0.08} className="group">
+              <Tilt className="glass h-full rounded-sm border border-line p-6 md:p-8">
               <div className="flex items-baseline justify-between">
                 <span className="font-display text-[3.6rem] transition-colors group-hover:text-orange md:text-[4.6rem]">{s.word}</span>
                 <span className="label text-dim">{s.n}</span>
@@ -149,6 +153,7 @@ export function About() {
                   <dd className="mt-1.5 text-paper">{s.code}</dd>
                 </div>
               </dl>
+              </Tilt>
             </FadeUp>
           ))}
         </ol>

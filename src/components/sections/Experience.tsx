@@ -1,33 +1,13 @@
 "use client";
 
-import { animate, motion, useInView, useScroll, useSpring } from "motion/react";
-import { useReducedMotionSafe } from "@/components/motion/useReducedMotionSafe";
+import { motion, useScroll, useSpring } from "motion/react";
 import { ChevronDown } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { education, roles, type Role, type Stat } from "@/content/experience";
+import { useRef, useState } from "react";
+import { education, roles, type Role } from "@/content/experience";
 import { EASE, FadeUp, MaskLine } from "@/components/motion/Reveal";
+import { Odometer } from "@/components/motion/Depth";
 import { SectionTag } from "@/components/ui/SectionTag";
-
-// Scoreboard digits that count up once, when they first come into view.
-function CountUp({ stat }: { stat: Stat }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, margin: "0px 0px -15% 0px" });
-  const reduce = useReducedMotionSafe();
-  const [n, setN] = useState(0);
-  const shown = reduce ? stat.value : n;
-  useEffect(() => {
-    if (!inView || reduce) return;
-    const c = animate(0, stat.value, { duration: 1.2, ease: [0.16, 1, 0.3, 1], onUpdate: (v) => setN(Math.round(v)) });
-    return () => c.stop();
-  }, [inView, reduce, stat.value]);
-  return (
-    <span ref={ref} className="tabular-nums">
-      {stat.prefix}
-      {shown}
-      {stat.suffix}
-    </span>
-  );
-}
+import { Orbit } from "@/components/ui/Orbit";
 
 function RoleRow({ r }: { r: Role }) {
   const [open, setOpen] = useState(!!r.current);
@@ -58,11 +38,11 @@ function RoleRow({ r }: { r: Role }) {
 
         <dl className={`mt-8 grid gap-px overflow-hidden rounded-sm border border-line bg-line ${r.stats.length > 3 ? "grid-cols-2 lg:grid-cols-4" : r.stats.length === 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-1 sm:max-w-sm"}`}>
           {r.stats.map((s) => (
-            <div key={s.label} className="bg-ink p-4 md:p-5">
+            <div key={s.label} className="bg-ink/80 p-4 backdrop-blur-xl md:p-5">
               <dt className="sr-only">{s.label}</dt>
               <dd>
                 <span className={`font-display block text-[2.8rem] leading-none md:text-[3.4rem] ${r.current ? "text-orange" : "text-paper"}`}>
-                  <CountUp stat={s} />
+                  <Odometer value={`${s.prefix ?? ""}${s.value}${s.suffix ?? ""}`} />
                 </span>
                 <span className="mt-2 block text-[0.82rem] leading-snug text-paper/60" aria-hidden>
                   {s.label}
@@ -118,7 +98,8 @@ export function Experience() {
   const fill = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
 
   return (
-    <section id="experience" className="relative scroll-mt-16 bg-ink px-5 py-28 sm:px-8 md:py-36 lg:px-12" aria-labelledby="exp-title">
+    <section id="experience" className="relative scroll-mt-16 px-5 py-28 sm:px-8 md:py-36 lg:px-12" aria-labelledby="exp-title">
+      <Orbit className="right-[4vw] top-[7rem] h-[13rem] w-[28vw]" />
       <div className="mx-auto max-w-[1600px]">
         <div className="grid gap-8 lg:grid-cols-12">
           <div className="lg:col-span-8">

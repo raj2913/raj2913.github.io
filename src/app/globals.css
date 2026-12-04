@@ -1,4 +1,9 @@
 @import "tailwindcss";
+@import "lenis/dist/lenis.css";
+
+/* Section accent colours, animated as the 3D world re-themes. */
+@property --g1 { syntax: "<color>"; inherits: true; initial-value: #ff5a1f; }
+@property --g2 { syntax: "<color>"; inherits: true; initial-value: #ffb27a; }
 
 @theme {
   --color-ink: #08090a;
@@ -22,6 +27,9 @@
 }
 
 html {
+  --g1: #ff5a1f;
+  --g2: #ffb27a;
+  transition: --g1 1.6s var(--ease-out-expo), --g2 1.6s var(--ease-out-expo);
   background: var(--color-ink);
   color: var(--color-paper);
   color-scheme: dark;
@@ -29,8 +37,10 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+html.lenis { scroll-behavior: auto; }
+
 body {
-  background: var(--color-ink);
+  background: transparent;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -121,3 +131,53 @@ body {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ---------- The world behind the page ---------- */
+.atmos {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(60vw 50vh at 88% 8%, color-mix(in srgb, var(--g1) 14%, transparent), transparent 70%),
+    radial-gradient(50vw 50vh at 4% 92%, color-mix(in srgb, var(--g2) 9%, transparent), transparent 70%),
+    var(--color-ink);
+}
+.world-wrap { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.world-wrap canvas { position: absolute !important; inset: 0; }
+.veil {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(120% 90% at 50% 40%, transparent 45%, rgb(8 9 10 / 0.7) 100%);
+}
+main, footer { position: relative; z-index: 1; }
+
+/* Frosted panels: the world blurs through them. */
+.glass {
+  background: rgb(15 16 18 / 0.72);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 30px 80px -40px rgb(0 0 0 / 0.8);
+}
+
+/* Tilt cards: the glare follows the pointer. */
+.tilt { transform-style: preserve-3d; will-change: transform; }
+.glare { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; mix-blend-mode: soft-light; z-index: 2; }
+
+/* ---------- Custom cursor (fine pointers only) ---------- */
+html.has-cursor, html.has-cursor a, html.has-cursor button, html.has-cursor [role="tab"], html.has-cursor label { cursor: none; }
+html.has-cursor input, html.has-cursor textarea { cursor: text; }
+.cur-dot, .cur-ring { position: fixed; left: 0; top: 0; z-index: 100; pointer-events: none; }
+.cur-dot { width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--color-orange); }
+.cur-ring {
+  width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%;
+  border: 1px solid rgb(244 242 237 / 0.4); display: grid; place-items: center;
+  transition: width .35s var(--ease-out-expo), height .35s var(--ease-out-expo), margin .35s var(--ease-out-expo), background .35s, border-color .35s;
+}
+.cur-ring.on { width: 60px; height: 60px; margin: -30px 0 0 -30px; border-color: var(--g1); background: color-mix(in srgb, var(--g1) 12%, transparent); }
+.cur-ring.label { width: 84px; height: 84px; margin: -42px 0 0 -42px; background: var(--color-paper); border-color: var(--color-paper); }
+.cur-ring.down { scale: 0.85; }
+.cur-ring span { font-family: var(--font-mono); font-size: 0.6rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-ink); }
+
+/* Rolling digits, like a scoreboard flap. */
+.odo { display: inline-flex; align-items: flex-start; white-space: nowrap; line-height: 1; }
+.odo-win { display: block; height: 1em; overflow: hidden; }
+.odo-col { display: flex; flex-direction: column; transition: transform 1.8s var(--ease-out-expo); }
+.odo-col > span { height: 1em; line-height: 1em; display: block; text-align: center; }
+.odo-ch { display: block; height: 1em; line-height: 1em; }

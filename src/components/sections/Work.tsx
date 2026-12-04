@@ -6,7 +6,9 @@ import { GithubIcon } from "@/components/ui/BrandIcons";
 import { archive, projects, type Project } from "@/content/projects";
 import { FadeUp, MaskLine } from "@/components/motion/Reveal";
 import { SectionTag } from "@/components/ui/SectionTag";
+import { Orbit } from "@/components/ui/Orbit";
 import { PlayDiagram } from "@/components/work/PlayDiagram";
+import { ScrollExpand, Tilt } from "@/components/motion/Depth";
 
 const ACCENT_TEXT = { orange: "text-orange", signal: "text-signal", paper: "text-paper" } as const;
 
@@ -50,6 +52,7 @@ function Play({ p }: { p: Project }) {
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 href={`/work/${p.slug}/`}
+                data-cursor="Read"
                 className="group inline-flex items-center gap-2.5 rounded-full bg-paper px-5 py-3 text-sm font-semibold text-ink transition-colors hover:bg-orange"
               >
                 Read the case study
@@ -68,9 +71,9 @@ function Play({ p }: { p: Project }) {
         </div>
 
         <div className="lg:col-span-7">
-          <FadeUp>
+          <ScrollExpand>
             <PlayDiagram project={p} />
-          </FadeUp>
+          </ScrollExpand>
 
           <div className="mt-10 grid gap-10 md:grid-cols-2">
             <FadeUp>
@@ -95,7 +98,8 @@ function Play({ p }: { p: Project }) {
             </ol>
           </FadeUp>
 
-          <FadeUp className="mt-10 rounded-sm border border-line bg-ink-2 p-5 md:p-6">
+          <FadeUp className="mt-10">
+          <Tilt className="glass rounded-sm border border-line p-5 md:p-6" max={4}>
             <h4 className="label flex items-center gap-2 text-paper">
               <span className="size-1.5 rounded-full bg-orange" /> Box score <span className="text-dim">· documented in the repo</span>
             </h4>
@@ -106,6 +110,7 @@ function Play({ p }: { p: Project }) {
                 </li>
               ))}
             </ul>
+          </Tilt>
           </FadeUp>
         </div>
       </div>
@@ -115,7 +120,8 @@ function Play({ p }: { p: Project }) {
 
 export function Work() {
   return (
-    <section id="work" className="relative scroll-mt-16 bg-ink px-5 pb-20 pt-10 sm:px-8 lg:px-12" aria-labelledby="work-title">
+    <section id="work" className="relative scroll-mt-16 px-5 pb-20 pt-10 sm:px-8 lg:px-12" aria-labelledby="work-title">
+      <Orbit className="right-[4vw] top-[2rem] h-[13rem] w-[24vw]" />
       <div className="mx-auto max-w-[1600px]">
         <div className="grid gap-8 pb-16 md:pb-20 lg:grid-cols-12">
           <div className="lg:col-span-8">
@@ -143,7 +149,7 @@ export function Work() {
           <p className="label text-muted">From the archive</p>
           <ul className="mt-4 grid gap-px overflow-hidden rounded-sm border border-line bg-line md:grid-cols-2">
             {archive.map((a) => (
-              <li key={a.title} className="bg-ink p-5">
+              <li key={a.title} className="bg-ink/80 p-5 backdrop-blur-xl">
                 {a.href ? (
                   <a href={a.href} target="_blank" rel="noreferrer" className="group flex items-start justify-between gap-4">
                     <span>

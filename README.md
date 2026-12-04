@@ -67,6 +67,13 @@ Pushing to `main` runs `.github/workflows/deploy.yml`, which lints, builds the s
 
 ## Stack
 
-Next.js (static export) · React · TypeScript · Tailwind CSS · Motion · Lucide. Fonts: Anton, Space Grotesk, JetBrains Mono. No images except the generated social card; every visual is SVG, CSS or canvas.
+Next.js (static export) · React · TypeScript · Tailwind CSS · Motion · three.js (React Three Fiber + drei) · Lenis · Lucide. Fonts: Anton, Space Grotesk, JetBrains Mono.
 
-Accessibility: semantic landmarks, skip link, keyboard-operable diagrams and tabs, visible focus, `prefers-reduced-motion` support (scroll scenes and animations switch off, and the content stays complete).
+The 3D layer (`src/components/world/`):
+- **One persistent world behind the page:** arena dust that parts around the cursor, and polished objects (hoop rings, a lattice, a knot) that re-colour per section. The objects only settle into empty parts of each layout, marked with `<Orbit>` boxes, so they never sit behind copy. Desktop only; phones get the dust.
+- **The hero ball** is a real 3D basketball. Its leather and seam texture is generated once by `scripts/bake-ball-texture.html` and shipped as two JPEGs.
+- **It never delays the first screen:** on desktop it loads when the browser is idle, on touch devices on the first scroll or tap. Without WebGL, or with reduced motion, the SVG ball and the CSS court stay.
+
+Also: smooth scrolling (Lenis), a custom cursor with labels (`data-cursor`), tilt cards with a glare, scroll-scaled panels and rolling scoreboard digits.
+
+Accessibility: semantic landmarks, skip link, keyboard-operable diagrams and tabs, visible focus, `prefers-reduced-motion` support (scroll scenes, smooth scrolling, the custom cursor and the 3D world switch off, and the content stays complete).

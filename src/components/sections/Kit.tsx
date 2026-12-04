@@ -6,6 +6,8 @@ import { kit } from "@/content/skills";
 import { projects } from "@/content/projects";
 import { FadeUp, MaskLine } from "@/components/motion/Reveal";
 import { SectionTag } from "@/components/ui/SectionTag";
+import { Orbit } from "@/components/ui/Orbit";
+import { ScrollExpand } from "@/components/motion/Depth";
 
 const projectTitles = Object.fromEntries(projects.map((p) => [p.slug, p.title]));
 const placeKind = (at: string) => (at === "archive" ? "archive" : at in projectTitles ? "play" : "role");
@@ -24,7 +26,8 @@ export function Kit() {
   };
 
   return (
-    <section id="kit" className="relative scroll-mt-16 border-t border-line bg-ink px-5 py-28 sm:px-8 md:py-36 lg:px-12" aria-labelledby="kit-title">
+    <section id="kit" className="relative scroll-mt-16 border-t border-line px-5 py-28 sm:px-8 md:py-36 lg:px-12" aria-labelledby="kit-title">
+      <Orbit className="right-[4vw] top-[8rem] h-[14rem] w-[36vw]" />
       <div className="mx-auto max-w-[1600px]">
         <div className="grid gap-8 lg:grid-cols-12">
           <div className="lg:col-span-8">
@@ -69,7 +72,8 @@ export function Kit() {
           </div>
 
           <div id="kit-panel" role="tabpanel" aria-labelledby={`tab-${cat}`} className="min-w-0 lg:col-span-8">
-            <div className="overflow-hidden rounded-sm border border-line bg-ink-2">
+            <ScrollExpand from={0.92}>
+            <div className="glass overflow-hidden rounded-sm border border-line">
               <div className="flex items-center gap-2 border-b border-line px-4 py-3">
                 <span className="size-2.5 rounded-full bg-paper/15" />
                 <span className="size-2.5 rounded-full bg-paper/15" />
@@ -147,6 +151,7 @@ export function Kit() {
                 </AnimatePresence>
               </div>
             </div>
+            </ScrollExpand>
           </div>
         </div>
       </div>
